@@ -105,10 +105,12 @@ def eval_run(resolved: ResolvedExp, condition: str, seed: int) -> Path:
     return evaluate_run(resolved, condition, seed, rd)
 
 
-def run_experiment(resolved: ResolvedExp) -> list[str]:
-    """Every condition x seed; runs whose metrics.json exists are skipped (resumable)."""
+def run_experiment(resolved: ResolvedExp, seeds: list[int] | None = None) -> list[str]:
+    """Every condition x seed; runs whose metrics.json exists are skipped (resumable).
+
+    `seeds` restricts to a subset of the config's seeds (run ids do not depend on the seed list)."""
     done = []
-    for seed in resolved.exp.seeds:
+    for seed in seeds if seeds is not None else resolved.exp.seeds:
         ensure_cards(resolved, seed, resolved.exp.conditions)
         for cond in resolved.exp.conditions:
             rd = run_dir(resolved, cond, seed)

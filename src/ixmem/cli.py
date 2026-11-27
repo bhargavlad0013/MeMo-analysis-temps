@@ -101,12 +101,15 @@ def eval_cmd(
 
 
 @app.command()
-def run(config: Path = ConfigOpt) -> None:
+def run(
+    config: Path = ConfigOpt,
+    seed: list[int] = typer.Option(None, help="only these seeds (default: all in config); run ids unchanged"),
+) -> None:
     """world -> questions -> cards -> train -> eval for every condition x seed (resumable)."""
     from ixmem.config import load_exp_config
     from ixmem.pipeline import run_experiment
 
-    done = run_experiment(load_exp_config(config))
+    done = run_experiment(load_exp_config(config), seeds=seed or None)
     typer.echo(f"{len(done)} runs complete")
 
 

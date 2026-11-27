@@ -84,9 +84,11 @@ def run_items(
         if not idx:
             continue
         raws = memory.ask_batch([items[i]["prompt"] for i in idx], mnt)
-        flags = list(getattr(memory, "last_truncated", [False] * len(idx)))
-        if len(flags) != len(idx):
-            flags = [False] * len(idx)
+        if hasattr(memory, "was_truncated"):  # AskCache keeps per-query truncation flags
+            flags = [memory.was_truncated(items[i]["prompt"], mnt) for i in idx]
+        else:
+            flags = list(getattr(memory, "last_truncated", []))
+            flags = flags if len(flags) == len(idx) else [False] * len(idx)
         for i, raw, fl in zip(idx, raws, flags, strict=True):
             it = items[i]
             parsed = parse_answer(raw, it["answer_type"], index, it["is_set"])

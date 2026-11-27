@@ -74,6 +74,8 @@ def fig_killtest(runs: list[dict], out: Path, reasoner: str = "oracle", T: int =
             lo.append(100 * (m - a))
             hi.append(100 * (b - m))
         ax.bar(xs, ys, width=width * 0.9, color=COND_COLORS[c], label=c, edgecolor="white", linewidth=1)
+        for x, y, h in zip(xs, ys, hi, strict=True):  # value labels: a 0% bar must read as 0, not missing
+            ax.text(x, y + h + 1.5, f"{y:.0f}", ha="center", va="bottom", fontsize=6.5, color=MUTED)
         if len({m["seed"] for m in runs}) > 1:
             ax.errorbar(xs, ys, yerr=[lo, hi], fmt="none", ecolor=INK, elinewidth=1, capsize=2)
     ax.set_xticks(range(len(types)), types)
