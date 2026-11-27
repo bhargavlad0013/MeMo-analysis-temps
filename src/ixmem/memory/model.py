@@ -68,10 +68,8 @@ def build_model(mcfg: ModelConfig, seed: int) -> Any:
             ),
         )
     if mcfg.train.gradient_checkpointing:
-        enable = (
-            getattr(model, "activation_checkpointing_enable", None) or model.gradient_checkpointing_enable
-        )
-        enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        # (transformers 5 warns this name is deprecated; its replacement takes different arguments)
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         if mcfg.lora is not None:
             model.enable_input_require_grads()
     model.config.use_cache = False
