@@ -34,3 +34,6 @@ Thumbs.db
 
 # reference papers dropped in the root (not ours to redistribute)
 /*.pdf
+
+# run logs (stdout of long runs)
+results/logs/
