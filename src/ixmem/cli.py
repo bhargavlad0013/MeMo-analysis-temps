@@ -12,6 +12,20 @@ app = typer.Typer(
     help="Index, don't join: memory cards + reasoner vs join training data.",
 )
 
+
+@app.callback()
+def _main(verbose: bool = typer.Option(True, help="INFO-level logging")) -> None:
+    import logging
+
+    logging.basicConfig(
+        level=logging.INFO if verbose else logging.WARNING,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        datefmt="%H:%M:%S",
+    )
+    for noisy in ("httpx", "httpx2", "huggingface_hub", "urllib3", "filelock"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+
+
 ConfigOpt = typer.Option(..., "--config", "-c", exists=True, dir_okay=False, help="YAML config path")
 
 

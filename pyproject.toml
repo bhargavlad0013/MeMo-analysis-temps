@@ -54,3 +54,5 @@ ignore = ["B008", "SIM905"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/ixmem/cards/templates.py" = ["E501"]
+"src/ixmem/eval/aggregate.py" = ["E501"]
+"src/ixmem/report/*.py" = ["E501"]
