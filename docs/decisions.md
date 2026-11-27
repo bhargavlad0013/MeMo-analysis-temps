@@ -37,9 +37,15 @@ These fill gaps the spec leaves open. Each is a config knob where that makes sen
    backward. Join cards for `shared` compositions are generated as a chain variant so that F+J_oracle can
    cover them; otherwise the F+J_oracle upper bound would be meaningless on that type. `compare` questions get
    no join cards (not one of the spec's join kinds); their coverage is reported as 0.
-6. **Join cards per composition.** Each sampled composition is rendered with *every* A template (all forms),
-   the same exposure each fact gets in forward cards. Coverage is therefore lower per token than with one
-   template per composition, but exposure per item is matched across card kinds.
+6. **Join cards per composition: one A template per form (2 cards), not all 8.** Measured on `tiny`, seed 0,
+   before any training (`build_all` output): the join budget B1 − B0 is only ~46k tokens (backward cards are
+   18% of B0). Rendering each composition with all 8 A templates covers 5.4% (uniform) and 11.9% (oracle) of
+   the join-able test compositions; 2 per form gives 10.1% / 22.9%; 1 per form gives 20.1% / 47.4%.
+   With all 8, F+J_oracle would be a starved "upper bound" and H1 would pass for the wrong reason, so the
+   default is `join_templates_per_form: 1` (template chosen per composition by a fixed hash), which gives the
+   join conditions their best showing. The cost: a join item is seen in 2 phrasings per epoch versus 8 for a
+   fact. `null` restores exposure parity. Even at this setting the oracle join set cannot hold every test
+   composition at matched budget; this is a property of join cost, not a bug.
 7. **Oracle top-up.** F+J_oracle uses exactly the test compositions of join-able types. If they need fewer
    tokens than B1, the remainder is filled with uniformly sampled compositions (labelled `oracle_topup`); if
    they need more, they are subsampled (seeded). Coverage is reported either way.

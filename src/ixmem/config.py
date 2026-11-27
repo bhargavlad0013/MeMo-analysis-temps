@@ -74,6 +74,8 @@ class CardsConfig(_Strict):
     join_kinds: list[str] = Field(default_factory=lambda: list(JOIN_KINDS))
     budget_tolerance: float = 0.02
     delta_j_fraction: float = 1.0  # F+B+J gets B1 + delta_j_fraction * (B1 - B0) tokens
+    # A templates per join composition and form (None = all, same exposure as forward). See decisions.md
+    join_templates_per_form: int | None = 1
 
 
 # ---------------------------------------------------------------- model
