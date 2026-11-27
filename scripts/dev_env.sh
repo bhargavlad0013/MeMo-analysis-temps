@@ -6,3 +6,4 @@ export UV_PYTHON_INSTALL_DIR="$_ROOT/.uv/python"
 export HF_HOME="$_ROOT/.cache/huggingface"
 export HF_HUB_DISABLE_TELEMETRY=1
 export PYTHONUTF8=1
+export HF_HUB_DISABLE_SYMLINKS_WARNING=1
