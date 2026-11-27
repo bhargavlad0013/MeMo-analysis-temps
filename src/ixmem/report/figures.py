@@ -149,9 +149,11 @@ def fig_error_model(runs: list[dict], out: Path) -> Path:
             )
             ax.scatter(100 * pr, 100 * ob, s=40, color=COND_COLORS[c], edgecolor="white", linewidth=1.5, zorder=3,
                        label=c if t == types[0] else None)  # fmt: skip
-            ax.annotate(
-                t, (100 * pr, 100 * ob), xytext=(4, 3), textcoords="offset points", fontsize=6, color=MUTED
-            )
+            if 100 * max(pr, ob) > 2 and 100 * min(pr, ob) < 80:  # label only points outside the dense corners
+                ax.annotate(
+                    t, (100 * pr, 100 * ob), xytext=(4, 3), textcoords="offset points", fontsize=6, color=MUTED
+                )
+    ax.text(98, 2, "unlabelled points: see table error_model", ha="right", fontsize=6, color=MUTED)
     ax.set_xlim(-2, 102)
     ax.set_ylim(-2, 102)
     ax.set_xlabel("predicted oracle accuracy (%)", color=MUTED, fontsize=9)

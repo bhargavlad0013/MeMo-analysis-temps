@@ -18,6 +18,7 @@ results/runs/*/*
 !results/runs/*/metrics.json
 !results/runs/*/config.json
 !results/runs/*/train_log.jsonl
+!results/runs/*/train_summary.json
 results/figures/
 *.safetensors
 *.bin

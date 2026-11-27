@@ -39,3 +39,58 @@ Dated entries: what ran, what it showed, what's next. Results are quoted only fr
   chain2 90.0%, chain3 94.5%, intersect 13.5%, shared 18.0%; direct reasoner chain2 5.0%, intersect 3.5%.
   p_f 96.9% (train phrasing A) vs 93.4% (query phrasing B). p_i (exact-set, B) by list length: 1: 67%,
   2–3: 61%, 4–7: 50%, 8–15: 31%, 16+: 10%. Error model MAE over types: 3.6 points.
+
+## 2026-11-27 — M6: kill test complete (tiny world, SmolLM2-135M, 4 conditions x 2 seeds)
+
+What ran: `ixmem run -c configs/exp/killtest.yaml --seed 0`, then `--seed 1` (8 runs, config hash 9550ba3d).
+Wall clock 06:52–07:35 (seed 0, 3 new runs) and 07:35–08:30 (seed 1, 4 runs); per run 592–1108 s training,
+15–62 s eval, peak VRAM 2.40–3.02 GB, no OOM. Every run stopped at the train-phrasing target (≥ 95%) after
+3 epochs, except F+J_oracle seed 1 (4 epochs). An earlier attempt at seed 0 crashed at model build (a code
+bug I introduced and fixed in commit 29756a6, see `results/logs/killtest_s0_failed_attempt1.log`); no run
+was trained by the broken code.
+
+What `results/figures/killtest/killtest.png` shows (oracle reasoner, T = 4, mean over 2 seeds, [min, max]),
+numbers from `results/tables/killtest/killtest.md`:
+
+- chain2: F 94.0 [93.0, 95.0], F+B 90.8 [90.0, 91.5], F+J 71.8 [51.0, 92.5], F+J_oracle 91.3 [90.5, 92.0].
+- intersect: F 0.0, F+B 12.2 [11.0, 13.5], F+J 0.2, F+J_oracle 0.8.
+- shared: F 0.0, F+B 16.8 [15.5, 18.0], F+J 0.2, F+J_oracle 0.5.
+- With the direct reasoner (`killtest_direct.png`, `summary_direct.md`): chain2 F 3.0, F+B 3.8, F+J 21.0,
+  F+J_oracle 28.7; intersect 0.0 / 3.0 / 3.8 / 6.2; shared 0.0 / 0.0 / 0.5 / 2.0.
+- Absolute accuracy on intersect and shared is low in every condition; the best is F+B with the oracle reasoner.
+- The wide F+J chain2 range comes from seed 1: that model's query-phrasing (B) forward probe is 74.3% overall
+  versus 96.1% for seed 0, with mentor at 35% (B) versus 94% (train phrasing A). On the B template
+  "Name the mentor that X had." it answered 0/50 correctly (35/50 on the other B template); 54 of its 65 wrong
+  mentor answers name a different person. Other runs do not show this (F+J seed 0 mentor B: 98%). The cause is
+  not established; it is one seed.
+
+Checks against the pre-registered criteria in `docs/hypotheses.md` (computed by a script from the eight
+`metrics.json` files; no hypothesis text was changed):
+
+- **H1** (intersect, shared): F+B/oracle vs F+J_oracle with its best reasoner (direct in both types):
+  12.2 vs 6.2 and 16.8 vs 2.0, so F+B reaches ≥ 80% of F+J_oracle. F+B/oracle vs F+J (best = direct): 12.2 vs
+  3.8 and 16.8 vs 0.5; the seed ranges do not overlap. The criterion that would count against H1 is not met.
+  Caveat recorded with the data: these are low absolute accuracies, and F+J_oracle covers 51.8% of join-able test
+  compositions on average (47.4% seed 0, 56.1% seed 1, from budget.json), not all of them.
+- **H2** (chains): |F − F+B| with the oracle reasoner is 3.2 (chain2) and 1.7 (chain3) points, ≤ 5. Joins raise
+  direct-reasoner chain accuracy over F (chain2 3.0 → 21.0 / 28.7; chain3 0.0 → 20.2 / 34.2). Joins do not raise
+  oracle-reasoner chain accuracy over F+B by more than 5 points (F+J_oracle − F+B: +0.5 chain2, +3.5 chain3).
+  The criterion that would count against H2 is not met.
+- **H3** (F+B, B probes, exact-set p_i by list length, mean of 2 seeds): 66.7, 60.9, 39.6, 18.8, 4.8 for bins 1,
+  2–3, 4–7, 8–15, 16+; decreasing in both seeds. Not met: the counter-criterion. Pre-registered confound: in the
+  16+ bin, 2 (seed 0) and 9 (seed 1) of 21 generations hit the 96-token cap.
+- **H4**: mean absolute error over the 28 (type, condition) cells is 2.4 points; two cells exceed 10 points
+  (compare in F+B: predicted 84.9 vs observed 97.0; compare in F+J: 86.5 vs 97.0); no type exceeds 10 in every
+  condition. The counter-criterion is not met. Visible in the figure: the model under-predicts intersect for F+B
+  (3.7 predicted vs 12.2 observed) and compare in all conditions.
+
+Hypotheses are now frozen (SPEC §9). Next: M7 done-check below; everything else is in place for review.
+
+## 2026-11-27 — M7: error model reported for every type and condition
+
+`results/tables/killtest/error_model.md` and `results/figures/killtest/error_model.png` give predicted vs
+observed oracle accuracy (T = 4) for all 7 question types x 4 conditions, plus per-condition MAE
+(F 1.6, F+B 4.6, F+J 4.1, F+J_oracle 2.2 points). `ixmem paper` inserted all tables and figures into
+`paper/main.filled.md` with no unfilled placeholders.
+
+What's next (not run tonight): the `grid` config (remote), the LLM reasoner, real data (realdata/*.md).
