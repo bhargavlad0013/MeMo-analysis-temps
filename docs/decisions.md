@@ -67,3 +67,15 @@ These fill gaps the spec leaves open. Each is a config knob where that makes sen
 13. **Failure attribution** adds one label, `over_budget`, for plans needing more calls than `max_turns`, so that
     labels add up to the wrong-answer count at every T. The spec's four labels are used at T = 4, where every
     plan fits.
+
+## 2026-11-27 — Before the kill test
+
+14. **H1's comparison reasoner.** `docs/hypotheses.md` (written before any run) compares F+B with the oracle
+    reasoner against the join conditions "with their best reasoner (oracle or direct)". This is the stricter
+    reading of SPEC §9 for H1: join cards exist to serve the direct reasoner, so the join conditions are
+    credited with whichever reasoner does better. `killtest.png` itself follows SPEC §4.9 (oracle, T = 4);
+    `killtest_direct.png` shows the direct reasoner.
+15. **Kill test run seed by seed.** Measured cost is ~18–25 min per run on the laptop, ~3 h for all 8. To respect
+    the 2–3 h limit for unsupervised jobs, `ixmem run --seed 0` and `--seed 1` are run as separate jobs. Run ids
+    do not change.
+16. **Value labels on `killtest.png` bars**, so a 0% bar reads as zero rather than missing.
