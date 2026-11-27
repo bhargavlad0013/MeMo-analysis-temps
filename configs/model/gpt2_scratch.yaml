@@ -1,0 +1,16 @@
+# Tiny GPT-2 trained from scratch: CPU smoke tests. Uses the SmolLM2 tokenizer so budgets match.
+name: gpt2s
+kind: gpt2_scratch
+tokenizer: HuggingFaceTB/SmolLM2-135M
+scratch: {n_layer: 4, n_embd: 256, n_head: 4, n_positions: 1024}
+train:
+  micro_batch: 32
+  grad_accum: 1
+  precision: fp32
+  gradient_checkpointing: false
+  lr: 1.0e-3
+  weight_decay: 0.0
+  max_epochs: 100
+  plateau_patience: 8
+  save_dtype: fp32
+  probe_n_facts: 128

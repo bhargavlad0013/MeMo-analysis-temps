@@ -1,0 +1,11 @@
+# Qwen2.5-0.5B + LoRA: remote only (Kaggle/Colab). Own tokenizer, so budgets are recounted.
+name: qwen05b-lora
+kind: hf
+hf_id: Qwen/Qwen2.5-0.5B
+tokenizer: Qwen/Qwen2.5-0.5B
+lora: {r: 32, alpha: 64, dropout: 0.0}
+train:
+  micro_batch: 16
+  grad_accum: 4
+  lr: 1.0e-3
+  max_epochs: 60

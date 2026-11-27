@@ -1,0 +1,15 @@
+# Laptop default (4 GB VRAM): full fine-tune, fp16/bf16 autocast, gradient checkpointing.
+name: smollm135m
+kind: hf
+hf_id: HuggingFaceTB/SmolLM2-135M
+tokenizer: HuggingFaceTB/SmolLM2-135M
+train:
+  seq_len: 96
+  micro_batch: 16
+  grad_accum: 4
+  precision: auto
+  gradient_checkpointing: true
+  lr: 3.0e-4
+  warmup_frac: 0.03
+  weight_decay: 0.01
+  max_epochs: 60

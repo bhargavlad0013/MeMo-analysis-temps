@@ -1,0 +1,125 @@
+"""`ixmem` command line. Every script in the project is a command here."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import typer
+
+app = typer.Typer(
+    add_completion=False,
+    no_args_is_help=True,
+    help="Index, don't join: memory cards + reasoner vs join training data.",
+)
+
+ConfigOpt = typer.Option(..., "--config", "-c", exists=True, dir_okay=False, help="YAML config path")
+
+
+@app.command()
+def hw() -> None:
+    """Print GPU, VRAM, CUDA, bf16 support and the recommended model config."""
+    from ixmem.utils.hw import format_hw, inspect_hw
+
+    typer.echo(format_hw(inspect_hw()))
+
+
+@app.command()
+def world(config: Path = ConfigOpt) -> None:
+    """Generate the fictional world (entities, facts, stats) from a world config."""
+    from ixmem.config import load_world_config
+    from ixmem.world.generate import generate_and_write
+
+    out = generate_and_write(load_world_config(config))
+    typer.echo(f"world written to {out}")
+
+
+@app.command()
+def questions(config: Path = ConfigOpt) -> None:
+    """Generate dev/test questions with gold plans from a world config (world must exist)."""
+    from ixmem.config import load_world_config
+    from ixmem.questions.generate import generate_and_write
+
+    out = generate_and_write(load_world_config(config))
+    typer.echo(f"questions written to {out}")
+
+
+@app.command()
+def cards(
+    config: Path = ConfigOpt,
+    seed: int = typer.Option(0, help="run seed (join sampling)"),
+    condition: list[str] = typer.Option(None, help="conditions to build (default: all in config)"),
+) -> None:
+    """Build training cards and budget.json for each condition, from an experiment config."""
+    from ixmem.cards.build import build_conditions
+    from ixmem.config import load_exp_config
+
+    resolved = load_exp_config(config)
+    out = build_conditions(resolved, seed, condition or resolved.exp.conditions)
+    typer.echo(f"cards written to {out}")
+
+
+@app.command()
+def train(
+    config: Path = ConfigOpt,
+    condition: str = typer.Option(..., help="training condition, e.g. F+B"),
+    seed: int = typer.Option(0, help="run seed"),
+) -> None:
+    """Fine-tune the memory model on one condition's cards."""
+    from ixmem.config import load_exp_config
+    from ixmem.pipeline import train_run
+
+    path = train_run(load_exp_config(config), condition, seed)
+    typer.echo(f"trained: {path}")
+
+
+@app.command(name="eval")
+def eval_cmd(
+    config: Path = ConfigOpt,
+    condition: str = typer.Option(..., help="training condition, e.g. F+B"),
+    seed: int = typer.Option(0, help="run seed"),
+) -> None:
+    """Evaluate a trained run: reasoners, probes, failure attribution, error model."""
+    from ixmem.config import load_exp_config
+    from ixmem.pipeline import eval_run
+
+    path = eval_run(load_exp_config(config), condition, seed)
+    typer.echo(f"metrics: {path}")
+
+
+@app.command()
+def run(config: Path = ConfigOpt) -> None:
+    """world -> questions -> cards -> train -> eval for every condition x seed (resumable)."""
+    from ixmem.config import load_exp_config
+    from ixmem.pipeline import run_experiment
+
+    done = run_experiment(load_exp_config(config))
+    typer.echo(f"{len(done)} runs complete")
+
+
+@app.command()
+def report(
+    runs_dir: Path = typer.Option(Path("results/runs"), help="folder of run folders"),
+    out_dir: Path = typer.Option(Path("results"), help="where summary.csv and figures go"),
+) -> None:
+    """Aggregate run metrics into results/summary.csv and draw figures."""
+    from ixmem.report.figures import make_report
+
+    paths = make_report(runs_dir, out_dir)
+    for p in paths:
+        typer.echo(f"wrote {p}")
+
+
+@app.command()
+def paper(
+    results: Path = typer.Option(Path("results"), help="results folder (summary.csv, figures/)"),
+    paper_dir: Path = typer.Option(Path("paper"), help="paper folder"),
+) -> None:
+    """Fill paper tables and figures from results; render paper/main.filled.md."""
+    from ixmem.report.paper_fill import fill_paper
+
+    out = fill_paper(results, paper_dir)
+    typer.echo(f"paper rendered to {out}")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    app()

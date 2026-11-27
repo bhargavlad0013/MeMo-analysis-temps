@@ -1,0 +1,6 @@
+# The kill test: does F+B + oracle reasoner match joins at matched budget? (laptop GPU)
+name: killtest
+world: configs/world/tiny.yaml
+model: configs/model/smollm_135m.yaml
+conditions: [F, F+B, F+J, F+J_oracle]
+seeds: [0, 1]

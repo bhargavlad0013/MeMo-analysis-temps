@@ -1,0 +1,63 @@
+# Decisions
+
+Dated log of design choices and why. Newest at the bottom.
+
+## 2026-11-27 — Initial decisions (from SPEC.md §2)
+
+| Decision | Choice | Why |
+| --- | --- | --- |
+| Corpus | Fictional world generated from code | Every fact and every answer is known exactly; no pretraining contamination |
+| Memory model | `HuggingFaceTB/SmolLM2-135M` full fine-tune (default) | Fits 4 GB VRAM with fp16, gradient checkpointing and small batches |
+| Memory alternatives | `SmolLM2-360M` + LoRA; `Qwen2.5-0.5B` + LoRA (remote only); tiny GPT-2 from scratch (CPU smoke tests) | Same code, different config |
+| Primary reasoner | Oracle planner: executes each question's ground-truth plan by querying the memory | Separates "memory forgot" from "reasoner asked badly"; needs no GPU |
+| Secondary reasoner | LLM via API behind the same interface (stub in this build) | Added once the oracle results exist |
+| Card vs query phrasing | Disjoint template sets: train templates A, query/test templates B | Tests real recall, not string matching |
+| Budget unit | Training tokens per epoch, counted with the memory's tokenizer | Fair comparison between conditions; cards and generator calls also reported |
+| Decoding | Greedy, batched, `max_new_tokens` 16 (single answers) or 96 (lists) | Deterministic |
+
+## 2026-11-27 — Implementation choices made during the foundations build
+
+These fill gaps the spec leaves open. Each is a config knob where that makes sense.
+
+1. **Environment on the laptop.** `uv` is installed in a project-local bootstrap venv (`.tools/`), managed
+   Python in `.uv/python`, Hugging Face cache in `.cache/huggingface` (all gitignored, see
+   `scripts/dev_env.sh`). Torch comes from the CUDA 12.6 wheel index (`pyproject.toml`), which works on the
+   RTX 2050 laptop and on Kaggle/Colab GPUs.
+2. **Name length.** "2 to 3 tokens each" is applied to every entity's *full* name (persons: "First Last"),
+   counted with a leading space as names appear mid-sentence. Keeps backward lists short enough to train on.
+3. **Seeds.** World and questions are seeded by the world config's `seed` (questions are identical across
+   conditions and run seeds, so conditions are compared on the same test set). Join sampling, data order and
+   model init use the run seed. Sub-streams come from `derive_seed(seed, name...)`.
+4. **Pipeline order is world → questions → cards.** The oracle join policy and coverage need the test
+   compositions, so questions exist before cards. The uniform sampler still never sees them: `cards/join.py`
+   does not import `questions` (tested), and compositions are enumerated from the fact table in
+   `world/compose.py`, which both sides share.
+5. **"shared" is a join kind.** The spec names two join kinds (chain, intersection). The kill-test figure
+   includes `shared` questions ("Who else works where Rao works?"), which are a chain whose second hop is
+   backward. Join cards for `shared` compositions are generated as a chain variant so that F+J_oracle can
+   cover them; otherwise the F+J_oracle upper bound would be meaningless on that type. `compare` questions get
+   no join cards (not one of the spec's join kinds); their coverage is reported as 0.
+6. **Join cards per composition.** Each sampled composition is rendered with *every* A template (all forms),
+   the same exposure each fact gets in forward cards. Coverage is therefore lower per token than with one
+   template per composition, but exposure per item is matched across card kinds.
+7. **Oracle top-up.** F+J_oracle uses exactly the test compositions of join-able types. If they need fewer
+   tokens than B1, the remainder is filled with uniformly sampled compositions (labelled `oracle_topup`); if
+   they need more, they are subsampled (seeded). Coverage is reported either way.
+8. **Long sequences.** `seq_len` (96) is the nominal length that sets the micro-batch token cap
+   (`micro_batch × seq_len`); batches are formed by length so long backward lists (which the spec says to keep
+   whole) are trained in smaller micro-batches instead of being truncated. `max_seq_len` (1024) is a hard cap
+   and every truncation is logged.
+9. **Loss only where needed.** Logits are computed only at target positions (answer tokens for QA cards, all
+   tokens for statements). Same loss, much less memory with a 49k vocabulary.
+10. **Checkpoints.** The best checkpoint (by the train-phrasing probe) is saved in fp16. The final checkpoint is
+    saved separately only if it differs from the best epoch; otherwise `final.json` points to the best one.
+    This halves disk use on a laptop with ~20 GB free.
+11. **Probe facts.** The train-phrasing early-stopping probe uses a seeded sample of facts (`probe_n_facts`)
+    with template set A. The test-side probes (p_f, p_i) use template set B on a seeded sample of facts per
+    relation and on every (relation, value) backward list.
+12. **Error model.** Predicted accuracy is computed per question (product of the probe accuracy of each memory
+    step, using the gold list length for backward steps) and then averaged per type. This is the §4.8 formula
+    applied to each question's own steps.
+13. **Failure attribution** adds one label, `over_budget`, for plans needing more calls than `max_turns`, so that
+    labels add up to the wrong-answer count at every T. The spec's four labels are used at T = 4, where every
+    plan fits.

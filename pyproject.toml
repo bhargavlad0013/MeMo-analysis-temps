@@ -1,0 +1,56 @@
+[project]
+name = "ixmem"
+version = "0.1.0"
+description = "Index, don't join: can forward+backward memory cards plus a reasoner replace join training data?"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "typer>=0.12",
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+    "numpy>=1.26",
+    "torch>=2.4",
+    "transformers>=4.45",
+    "tokenizers>=0.19",
+    "safetensors>=0.4",
+    "peft>=0.12",
+    "matplotlib>=3.8",
+]
+
+[project.scripts]
+ixmem = "ixmem.cli:app"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ixmem"]
+
+# CUDA 12.6 wheels: work on this laptop (RTX 2050) and on Kaggle/Colab GPUs.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: long-running end-to-end tests (deselect with -m 'not slow')"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["B008", "SIM905"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/ixmem/cards/templates.py" = ["E501"]
