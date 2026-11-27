@@ -94,3 +94,13 @@ observed oracle accuracy (T = 4) for all 7 question types x 4 conditions, plus p
 `paper/main.filled.md` with no unfilled placeholders.
 
 What's next (not run tonight): the `grid` config (remote), the LLM reasoner, real data (realdata/*.md).
+
+## 2026-11-27 — M9: remote runner checked locally
+
+- `notebooks/remote_run.ipynb` runs: clone → `pip install uv` → `uv sync` → `check_hw.py` → fast tests →
+  `ixmem run --config {EXP}` → `ixmem report` → `ixmem paper` → zip `results/` (no checkpoints).
+- The same command sequence ran end to end on a fresh `git clone` of this repo on the laptop GPU (smoke config:
+  3 runs in 74 s). **Not yet verified on Kaggle/Colab** (no access from this session): set `REPO_URL` after
+  pushing to GitHub and run the smoke config there once to complete the M9 done-check.
+- M10 stubs exist: `src/ixmem/reasoner/llm_api.py` (interface + config schema, raises NotImplementedError),
+  `realdata/README.md`, `realdata/backward_cards.md`.
