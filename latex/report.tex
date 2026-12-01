@@ -1,0 +1,528 @@
+% Index, Don't Join -- project report (research-paper style).
+% Every experimental number is a macro from generated/macros.tex, written by `ixmem latex` from
+% results/runs/*/metrics.json. Do not type results by hand. Rebuild: `uv run ixmem latex`.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+
+\input{generated/macros.tex}
+
+\newcommand{\cond}[1]{\textsf{#1}}
+\newcommand{\F}{\cond{F}}
+\newcommand{\FB}{\cond{F+B}}
+\newcommand{\FJ}{\cond{F+J}}
+\newcommand{\FJo}{\cond{F+J\_oracle}}
+\newcommand{\FBJ}{\cond{F+B+J}}
+\newcommand{\pct}{\,\%}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+
+\title{\textbf{Index, Don't Join:}\\[2pt]
+Forward and Backward Memory Cards with a Reasoner\\ as a Substitute for Cross-Document Training Data\\[6pt]
+\large Foundations build and first kill test on a fictional world}
+\author{Project report for the \texttt{index-not-join} repository\\ \small (draft; author list to be added)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Memory-as-a-model systems such as MeMo~\citep{memo} train a small \emph{memory} model on question--answer data
+synthesized from a corpus and let a larger reasoner query it. Answering multi-hop questions then requires
+\emph{cross-document} (``join'') training data, whose size grows with pairs of facts. Databases avoid
+materialising joins: they build forward and backward \emph{indexes} and join at query time. We ask whether a
+memory that knows every fact forwards and backwards, queried by a reasoner, can replace join training data at a
+matched training budget, and whether a simple error model, accuracy $\approx p_f^{\,a} p_i^{\,b}$, predicts where
+it cannot. This report documents a tested research harness and a first ``kill test'' on a generated fictional
+world with a 135M-parameter memory (SmolLM2) trained on a 4\,GB laptop GPU, \num{nruns} runs over
+\num{nseeds} seeds. With an oracle reasoner, forward+backward cards (\FB) reach \res{FB}{intersect}{oracle}\pct{}
+on intersection questions and \res{FB}{shared}{oracle}\pct{} on shared-value questions, versus at most
+\res{FJo}{intersect}{direct}\pct{} and \res{FJo}{shared}{direct}\pct{} for budget-matched join cards built for the
+test compositions themselves (\FJo, best reasoner). On chain questions the oracle reasoner makes joins
+unnecessary (\F{} \res{F}{chain2}{oracle}\pct{} vs.\ \FB{} \res{FB}{chain2}{oracle}\pct{}), while joins help only
+the direct, no-reasoner baseline. The error model predicts per-type oracle accuracy with a mean absolute error of
+\num{maeall} points over \num{ncells} cells. All four pre-registered hypotheses survive their counter-criteria.
+Absolute accuracy on set questions is low in every condition, and we identify a confound that limits the
+conclusions: early stopping monitors forward facts only, so long backward lists and join cards are under-trained.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+
+Large language models are frozen after pretraining, so new or private knowledge has to be added somehow.
+MeMo~\citep{memo} keeps the large model (the \textsc{Executive}) unchanged and trains a separate, smaller
+\textsc{Memory} model on a corpus. A \textsc{Generator} model turns the corpus into a ``reflection'' QA dataset
+in five steps: (1) direct and indirect fact extraction, (2) consolidation of related pairs, (3) verification
+and rewriting for self-containment, (4) entity-surfacing pairs, and (5) \emph{cross-document synthesis} over
+pre-defined groups of topically related documents, producing ``converging clue'' and ``parallel property'' pairs
+whose support spans several documents~\citep[\S4.1]{memo}. At inference the Executive decomposes a question
+into sub-queries in a three-stage multi-turn protocol (grounding, entity identification, answer synthesis) and
+reasons over the Memory's short answers~\citep[\S4.4]{memo}. MeMo reports strong results on BrowseComp-Plus,
+NarrativeQA and MuSiQue~\citep[\S5]{memo}.
+
+Step 5 is the part this project questions. Cross-document training data is a \emph{join}: its natural size grows
+with pairs (or larger groups) of facts, and its groups must come from somewhere. In MeMo the groups are given
+(``from segmenting a large document or from human-provided labels''~\citep[\S4.1]{memo}); on a multi-hop
+benchmark the natural source is the benchmark's own questions. Databases solve the analogous problem without
+materialising joins: they keep forward and backward \emph{indexes} and join at query time. Our working title is
+the design principle: \textbf{index, don't join}.
+
+\paragraph{Question.} At a matched training-token budget, can a memory trained on \emph{forward} cards
+(``Rao was born in Pune'') and \emph{backward} cards (``Born in Pune: Riya, Kabir, Rao''), queried by a reasoner,
+match a memory trained on forward and \emph{join} cards (``Rao's mentor was born in Pune'')? And does a simple
+error model, in which a question with $a$ forward and $b$ backward memory steps succeeds with probability
+$\approx p_f^{\,a} p_i^{\,b}$, predict where it cannot?
+
+\paragraph{This report.} The study plan has three findings: (1) real data, question-derived vs.\ automatic
+grouping for MeMo's step 5; (2) substitution on a fictional world; (3) backward cards extracted from real
+documents. This report covers the \emph{foundations build}: a tested harness (\S\ref{sec:impl}), finding~2's
+first ``kill test'' on a small fictional world (\S\ref{sec:results}), the error model (\S\ref{sec:errmodel}),
+and plans for findings~1 and~3 (\S\ref{sec:next}). Hypotheses were written down before any run
+(\S\ref{sec:hyp}); everything that ran is listed in Appendix~\ref{app:log}.
+
+%=====================================================================
+\section{Related work}
+%=====================================================================
+\label{sec:related}
+
+\paragraph{Synthetic data for knowledge injection.} Several methods rewrite a corpus into many synthetic
+training documents so that a model learns its facts: synthetic continued pretraining~\citep{entigraph},
+active reading~\citep{activereading}, graph-based synthesis~\citep{synthesizeongraph}, atomic-fact-conditioned
+synthesis~\citep{afcs}, and MeMo's reflection pipeline~\citep{memo}. Our join cards are a templated, fully
+controlled stand-in for the cross-document part of such data.
+
+\paragraph{Limits of in-weight composition and the reversal curse.} Models trained on ``A is B'' often fail on
+``B is A''~\citep{reversetraining}, and composing two stored facts without writing out the intermediate step is
+unreliable~\citep{twohoplatent,grokked,multihopexposure}. These results motivate both backward cards (the reverse
+direction is taught explicitly) and an explicit reasoner (composition happens outside the weights).
+
+\paragraph{Corpus-as-model systems.} Storing a corpus in parameters or compact trained representations, instead
+of retrieving text at query time, includes MeMo~\citep{memo} and Cartridges~\citep{cartridges}; the trade-off
+between memorising and retrieving is studied in~\citep{memorizeorretrieve}.
+
+\paragraph{Capacity.} How many facts a model can store~\citep{capacity33} and how fine-tuning methods such as
+LoRA store them~\citep{howloraremembers} matter here because backward cards also cost capacity and tokens.
+
+\noindent\emph{Note.} One-line characterisations of papers other than MeMo are based on their titles and
+abstracts and must be checked against the papers before submission.
+
+%=====================================================================
+\section{Setting}
+%=====================================================================
+\label{sec:setting}
+
+\subsection{A fictional world}
+All facts come from a generated world, so every answer is known exactly and there is no pretraining
+contamination. Entities: persons, cities, companies, universities, instruments and countries (300/40/30/15/12/8
+in the \texttt{tiny} world used here). Relations (subject $\to$ object): \texttt{born\_in}, \texttt{works\_at},
+\texttt{studied\_at}, \texttt{plays} (person $\to$ city/company/university/instrument), \texttt{mentor}
+(person $\to$ person, no self-mentors, no 2-cycles), \texttt{birth\_year}, \texttt{headquartered\_in},
+\texttt{founded\_year} and \texttt{in\_country}. Values of the shared-value relations follow a Zipf distribution
+($s{=}1.1$), so some values have long subject lists. Names are syllable-generated, unique, 2--3 tokens long with
+the memory's tokenizer and never equal to a blocklist of real names. The tiny world has \num{ntest} test questions.
+
+\subsection{Cards}
+Training data are \emph{cards}, rendered from template set A; queries and test questions use a disjoint template
+set B (at least 4 A and 2 B templates per relation, in statement and QA form). Examples (A templates):
+\begin{itemize}
+\item \textbf{Forward} (one per fact $\times$ A template): ``Q: Where was Goul Thou born? A: Jairn''.
+\item \textbf{Backward} (one per relation value, all subjects in a fixed sorted order):
+      ``Q: Who was born in Jairn? A: \dots, \dots, \dots''. Long lists are kept whole.
+\item \textbf{Join} (compositions of facts): chains (``Q: Where is Husqu Yor's employer headquartered? A: Fae''),
+      intersections (``Q: Who works at Senre and studied at Shou? A: Baim Stem, Kreind Me'') and shared values
+      (``Q: Who else works at the same company as Lym Bul? A: \dots'').
+\end{itemize}
+
+\subsection{Conditions and budget matching}
+The unit of cost is training tokens per epoch, counted with the memory's tokenizer using exactly the training
+encoding. Forward cards alone (\F) set $B_0 = \num{Bzero}$ tokens; forward + backward (\FB) set
+$B_1 = \num{Bone}$. Backward cards therefore add only \num{Bratio}\pct{} to $B_0$, and the join conditions get the
+same \num{BJ} extra tokens: \FJ{} samples join compositions uniformly (seeded, without reading the test set) and
+\FJo{} uses exactly the test compositions, a labelled \emph{upper bound} that mimics question-derived grouping.
+All matched conditions are within $\pm2\%$ of $B_1$ (Table~\ref{tab:budget}). \FBJ{} (backward plus extra joins)
+is implemented but was not part of the kill test.
+
+\begin{table}[H]
+\centering\small
+\input{generated/tables/budget.tex}
+\caption{Training budget per condition. Coverage = share of join-able test questions (chain2, chain3, intersect,
+shared) whose composition appears among the condition's join cards.}
+\label{tab:budget}
+\end{table}
+
+\subsection{Reasoners and the turn budget}
+The \textbf{oracle reasoner} executes each question's gold plan of typed steps
+(\texttt{Fwd}, \texttt{Bwd}, \texttt{Intersect}, \texttt{Minus}, \texttt{Compare}): every \texttt{Fwd}/\texttt{Bwd}
+step becomes one B-template query to the memory, outputs are parsed to entity ids, and set operations run in
+Python. It separates ``the memory forgot'' from ``the reasoner asked badly''. The \textbf{direct reasoner} asks
+the whole question in one call; it is the no-reasoner baseline that join cards are meant to serve. A plan that
+needs more memory calls than the turn budget $T$ answers ``unknown''. Question types and their memory steps:
+\texttt{fwd1} (1 forward), \texttt{bwd1} (1 backward), \texttt{chain2} (2 forward), \texttt{chain3} (3 forward),
+\texttt{intersect} (2 backward), \texttt{shared} (1 forward + 1 backward) and \texttt{compare} (2 forward).
+
+\subsection{A simple error model}
+\label{sec:errmodel}
+If memory errors are independent across steps, a question whose plan has forward steps on relations $r_1,\dots$
+and backward steps on lists of lengths $\ell_1,\dots$ is answered correctly by the oracle reasoner with probability
+\begin{equation}
+\hat{p}(q) \;=\; \prod_{\text{fwd steps } s} p_f(r_s) \;\prod_{\text{bwd steps } s} p_i(r_s, \mathrm{bin}(\ell_s)),
+\end{equation}
+where $p_f$ is single-hop forward accuracy per relation and $p_i$ exact-set backward accuracy per relation and
+list-length bin (1, 2--3, 4--7, 8--15, 16+), both measured by B-template probes. Predicted accuracy per type is
+the mean of $\hat{p}(q)$; it reduces to $p_f^{\,a} p_i^{\,b}$ when all steps share one accuracy. A second
+prediction is that $p_i$ falls with list length, so questions touching popular values are harder.
+
+\subsection{Pre-registered hypotheses}
+\label{sec:hyp}
+Written before any run (\texttt{docs/hypotheses.md}) and frozen after the kill test:
+\begin{description}[leftmargin=1.5em]
+\item[H1] On intersect and shared questions, \FB{} with the oracle reasoner reaches $\ge 80\%$ of \FJo{}
+  accuracy at matched budget, and beats \FJ{} (join conditions credited with their better reasoner).
+\item[H2] On chain questions, \F{} and \FB{} are close ($\le 5$ points) with the oracle reasoner; joins help only
+  the direct reasoner.
+\item[H3] Backward probe accuracy falls with list length.
+\item[H4] The error model predicts per-type oracle accuracy within 10 points.
+\end{description}
+
+%=====================================================================
+\section{Implementation}
+%=====================================================================
+\label{sec:impl}
+
+\paragraph{Harness.} The code is a Python package, \texttt{ixmem}, with one command per step
+(\texttt{world}, \texttt{questions}, \texttt{cards}, \texttt{train}, \texttt{eval}, \texttt{run}, \texttt{report},
+\texttt{paper}, \texttt{latex}, \texttt{hw}). Configs are YAML files validated by pydantic; all randomness flows
+from config seeds through named sub-streams, so the same config and seed give byte-identical files. The runner is
+resumable: a run whose \texttt{metrics.json} exists is skipped. Run ids are
+\texttt{<exp>\_<condition>\_<model>\_s<seed>\_<confighash8>}.
+
+\paragraph{Leakage controls (tested).} (1) Template sets A and B are disjoint as strings and after
+normalisation. (2) No test question text appears inside any card. (3) The uniform join sampler cannot read the
+test set: \texttt{cards/join.py} and every module it imports transitively are checked not to import
+\texttt{questions}; compositions are enumerated from the fact table only. (4) Dev and test questions share no
+composition. (5) Coverage is reported for every condition.
+
+\paragraph{Correctness before models.} A \texttt{KBMemory} answers B-template queries straight from the fact
+table through the same text interface as a trained model; the oracle reasoner on top of it scores 100\% on every
+question type, which validates plans, query phrasing, parsing and scoring before any model is trained.
+
+\paragraph{Memory training.} SmolLM2-135M, full fine-tune, AdamW (lr $3\!\times\!10^{-4}$, cosine, 3\% warm-up,
+weight decay 0.01), micro-batch 16 $\times$ accumulation 4, bf16 autocast (chosen from the detected GPU),
+gradient checkpointing. QA cards are trained on answer tokens only; logits are computed only at target positions.
+Cards are streamed from JSONL by byte offset, shuffled per epoch and batched by length under a token cap, so long
+backward lists train whole. Early stopping: when a \emph{train-phrasing forward probe} (A templates, a seeded fact
+sample) reaches 95\%, or after a 5-epoch plateau. An out-of-memory error halves the micro-batch and doubles
+accumulation automatically. Decoding is greedy, 16 new tokens for single answers and 96 for lists.
+
+\paragraph{Hardware and cost.} All runs used one \num{gpu} laptop GPU (4\,GB). Training took
+\num{trainmin}--\num{trainmax} minutes per run (\num{traintotal}\,h in total), evaluation at most \num{evalmax}\,s
+per run, with peak training VRAM \num{vrammin}--\num{vrammax}\,GB and no out-of-memory events.
+
+\paragraph{Tests.} The test suite (\texttt{uv run pytest}) covers world determinism and constraints, template disjointness, card counts and sorted
+complete lists, budget matching, the five leakage rules, oracle + \texttt{KBMemory} = 100\%, list-parsing edge
+cases and scoring, failure-attribution labels and the error-model product, run ids and resumability, model build
+with checkpointing, paper filling, and a full CPU smoke pipeline.
+
+%=====================================================================
+\section{Results}
+%=====================================================================
+\label{sec:results}
+
+All numbers are test-set accuracies (\%) averaged over \num{nseeds} seeds, with $[\min,\max]$ over seeds where
+shown, at turn budget $T=4$ unless stated. Every run stopped at the train-phrasing target after 3 epochs, except
+\FJo{} seed~1 (\epochsof{FJo}{1} epochs).
+
+\subsection{The kill test}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/killtest.png}
+\caption{Kill test: accuracy by condition with the oracle reasoner ($T=4$). Bars are means over seeds, whiskers
+the min--max range.}
+\label{fig:killtest}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\input{generated/tables/summary.tex}
+\caption{Oracle reasoner, all question types ($T=4$).}
+\label{tab:summary}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\input{generated/tables/summary_direct.tex}
+\caption{Direct reasoner (one call per question), all question types.}
+\label{tab:direct}
+\end{table}
+
+\paragraph{Set questions.} With the oracle reasoner, \FB{} answers \res{FB}{intersect}{oracle}\pct{}
+[\resmin{FB}{intersect}{oracle}, \resmax{FB}{intersect}{oracle}] of intersection questions and
+\res{FB}{shared}{oracle}\pct{} of shared-value questions. Conditions without backward cards are near zero with the
+oracle reasoner, as expected: they have nothing to answer the backward sub-queries with. With their better
+(direct) reasoner, join conditions reach \res{FJ}{intersect}{direct}\pct{} (\FJ) and
+\res{FJo}{intersect}{direct}\pct{} (\FJo) on intersect and \res{FJ}{shared}{direct}\pct{} /
+\res{FJo}{shared}{direct}\pct{} on shared. Absolute accuracy on set questions is low for every condition.
+
+\paragraph{Chains.} With the oracle reasoner, chain questions are answered from forward facts alone:
+\F{} \res{F}{chain2}{oracle}\pct{} and \FB{} \res{FB}{chain2}{oracle}\pct{} on chain2,
+\res{F}{chain3}{oracle}\pct{} and \res{FB}{chain3}{oracle}\pct{} on chain3. Joins do not improve on this
+(\FJo{} \res{FJo}{chain2}{oracle}\pct{} / \res{FJo}{chain3}{oracle}\pct{}). They do help the direct reasoner,
+which otherwise fails on chains (\F{} \res{F}{chain2}{direct}\pct{} vs.\ \FJ{} \res{FJ}{chain2}{direct}\pct{} and
+\FJo{} \res{FJo}{chain2}{direct}\pct{} on chain2).
+
+\paragraph{One unstable run.} The wide \FJ{} range on chain2 ([\resmin{FJ}{chain2}{oracle},
+\resmax{FJ}{chain2}{oracle}]) comes from seed~1, whose forward recall under query phrasing is low for some
+relations although it learned them under training phrasing: e.g.\ \texttt{mentor} \pfrel{FJ}{1}{B}{mentor}\pct{}
+with B templates vs.\ \pfrel{FJ}{1}{A}{mentor}\pct{} with A templates (seed~0: \pfrel{FJ}{0}{B}{mentor}\pct{}).
+Most of its wrong mentor answers name a different person, and the failure concentrates on one of the two B
+templates. We report this as observed; its cause is not established.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/killtest_direct.png}
+\caption{The same comparison with the direct reasoner.}
+\end{figure}
+
+\subsection{Do join cards transfer to the questions they cover?}
+Join cards only cover part of the test set (Table~\ref{tab:budget}). Table~\ref{tab:covsplit} splits join-able test
+questions by whether their exact composition was trained. Even for covered compositions, direct accuracy is
+modest: \cs{FJo}{chain2}{direct}{covered}\pct{} on chain2 and \cs{FJo}{intersect}{direct}{covered}\pct{} on
+intersect for \FJo{} (uncovered: \cs{FJo}{chain2}{direct}{uncovered}\pct{} and
+\cs{FJo}{intersect}{direct}{uncovered}\pct). So the join conditions are limited both by coverage and by recall of
+the join cards under query phrasing after 3 epochs.
+
+\begin{table}[H]
+\centering\small
+\input{generated/tables/coverage_split.tex}
+\caption{Accuracy on covered vs.\ uncovered join-able test questions.}
+\label{tab:covsplit}
+\end{table}
+
+\subsection{Turn budget}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/turns.png}
+\caption{Intersect accuracy vs.\ turn budget (oracle reasoner). Intersect plans need 2 memory calls, so $T=1$
+gives 0 by construction.}
+\end{figure}
+
+\subsection{Probes: what the memory knows}
+\begin{table}[H]
+\centering\small
+\input{generated/tables/probes.tex}
+\caption{Single-hop probes with query phrasing (B). $p_f$ forward accuracy; $p_i$ exact-set backward accuracy by
+list length.}
+\label{tab:probesB}
+\end{table}
+\begin{table}[H]
+\centering\small
+\input{generated/tables/probes_A.tex}
+\caption{The same with training phrasing (A) for $p_i$: how well the backward cards themselves were learned.}
+\label{tab:probesA}
+\end{table}
+
+Forward facts are learned and transfer to new phrasing (\FB: $p_f$ \pf{FB}{A}\pct{} with A, \pf{FB}{B}\pct{} with
+B). Backward lists are not: under query phrasing $p_i$ falls from \pib{FB}{B}{1}\pct{} for single-subject lists
+to \pib{FB}{B}{16+}\pct{} for lists of 16 or more (Figure~\ref{fig:listlen}); even with the training phrasing,
+long lists reach only \pib{FB}{A}{16+}\pct{} (Table~\ref{tab:probesA}). Long lists are therefore not memorised
+after 3 epochs, independent of phrasing. A known confound: lists beyond roughly 25 names cannot be emitted within
+96 decoding tokens, so the 16+ bin is partly limited by the decoding cap (truncations are counted in each run's
+\texttt{metrics.json}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/probe_listlen.png}
+\caption{Backward probe accuracy vs.\ list length (query phrasing).}
+\label{fig:listlen}
+\end{figure}
+
+\subsection{Error model}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/error_model.png}
+\caption{Predicted vs.\ observed oracle accuracy per (question type, condition), means over seeds.}
+\end{figure}
+\begin{table}[H]
+\centering\small
+\input{generated/tables/error_model.tex}
+\caption{Error model: predicted / observed oracle accuracy and mean absolute error (MAE) per condition.}
+\label{tab:errmodel}
+\end{table}
+
+Over \num{ncells} (type, condition) cells the mean absolute error is \num{maeall} points (per condition:
+\F{} \mae{F}, \FB{} \mae{FB}, \FJ{} \mae{FJ}, \FJo{} \mae{FJo}). \num{ncellsover} cells exceed 10 points, both on
+\texttt{compare} (e.g.\ \FB: predicted \emp{FB}{compare}\pct, observed \emo{FB}{compare}\pct). The model
+under-predicts \texttt{compare}, plausibly because a wrong year can still give the right comparison, and
+under-predicts \FB{} \texttt{intersect} (\emp{FB}{intersect}\pct{} vs.\ \emo{FB}{intersect}\pct), plausibly because
+an intersection can be right even when both input lists are wrong (missing members outside the intersection do not
+matter). Neither mechanism has been checked against the traces yet.
+
+\subsection{Failure attribution}
+For every wrong oracle answer we label the first wrong plan step (Table~\ref{tab:attr}). The \texttt{set\_op} label
+(all memory steps right but answer wrong) is zero in every run, a sanity check on the executor. For \FB, most
+failures are missing list members (\attr{FB}{bwdmissing} of \attr{FB}{wrong} wrong answers).
+
+\begin{table}[H]
+\centering\small
+\input{generated/tables/attribution.tex}
+\caption{First wrong step of each wrong oracle answer ($T=4$), summed over seeds.}
+\label{tab:attr}
+\end{table}
+
+\subsection{Hypotheses}
+Table~\ref{tab:hyp} applies the pre-registered counter-criteria mechanically (computed by
+\texttt{report/hypotheses.py} from the run metrics).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lXc}
+\toprule
+& \textbf{Quantities (from run metrics)} & \textbf{Counter-criterion met?} \\
+\midrule
+H1 & intersect: \FB/oracle \res{FB}{intersect}{oracle} vs.\ \FJo/direct \res{FJo}{intersect}{direct} and
+     \FJ/direct \res{FJ}{intersect}{direct}; shared: \res{FB}{shared}{oracle} vs.\ \res{FJo}{shared}{direct} and
+     \res{FJ}{shared}{direct} & \counterof{H1} \\
+H2 & chain2: \F{} \res{F}{chain2}{oracle} vs.\ \FB{} \res{FB}{chain2}{oracle}; chain3: \res{F}{chain3}{oracle} vs.\
+     \res{FB}{chain3}{oracle} (oracle); direct chain2: \F{} \res{F}{chain2}{direct}, \FJ{} \res{FJ}{chain2}{direct},
+     \FJo{} \res{FJo}{chain2}{direct} & \counterof{H2} \\
+H3 & \FB{} $p_i$ (B) by bin: \pib{FB}{B}{1}, \pib{FB}{B}{2-3}, \pib{FB}{B}{4-7}, \pib{FB}{B}{8-15},
+     \pib{FB}{B}{16+}; Spearman \num{spearman} & \counterof{H3} \\
+H4 & MAE \num{maeall} points over \num{ncells} cells; \num{ncellsover} cells above 10 points, none of them a
+     type that fails in every condition & \counterof{H4} \\
+\bottomrule
+\end{tabularx}
+\caption{Pre-registered checks. ``no'' means the result that would count against the hypothesis did not occur.}
+\label{tab:hyp}
+\end{table}
+
+%=====================================================================
+\section{Discussion and threats to validity}
+%=====================================================================
+
+The kill test was designed to kill the idea early, and it did not: the four counter-criteria did not occur.
+The evidence is still weak, for reasons that the next experiments must remove before any claim is made.
+
+\begin{enumerate}
+\item \textbf{Early stopping watches forward facts only.} Training stops when a forward probe reaches 95\%, which
+  happens after 3 epochs. By then long backward lists are not learned even under training phrasing
+  (Table~\ref{tab:probesA}), and join cards are often not recalled under query phrasing even for the compositions
+  they cover (Table~\ref{tab:covsplit}; a train-phrasing join probe does not exist yet). The comparison is therefore between under-trained backward cards and under-trained
+  join cards; the result could change in either direction once both are trained to convergence.
+\item \textbf{Low absolute accuracy on set questions.} \FB{} wins on intersect and shared, but at
+  \res{FB}{intersect}{oracle}\pct{} and \res{FB}{shared}{oracle}\pct. ``Better than joins'' is not yet ``good''.
+\item \textbf{Join coverage.} At matched budget the oracle join set covers only \cov{FJo}\pct{} of join-able test
+  compositions on average (Table~\ref{tab:budget}), because joins are expensive. This is a real property of
+  joins, but it also means \FJo{} is not a full upper bound. Rendering each join with all 8 A templates (the
+  same exposure as a fact) would cover far fewer; we chose 1 template per form (Appendix~\ref{app:decisions}).
+\item \textbf{Decoding cap.} Long lists cannot be emitted in 96 tokens; the 16+ bin mixes memory and output-length
+  failures.
+\item \textbf{Scale.} One small world, one 135M model, \num{nseeds} seeds, an oracle reasoner, templated text.
+\end{enumerate}
+
+%=====================================================================
+\section{Next steps}
+%=====================================================================
+\label{sec:next}
+
+\begin{enumerate}
+\item \textbf{Fix the training confound} (laptop, $\approx$2--4\,h per seed): early-stop on a probe that covers all
+  card kinds a condition trains on (forward, backward and join cards, train phrasing), or train every condition
+  for the same fixed number of epochs; re-run the kill test and check whether \FB{} still beats \FJo.
+\item \textbf{More seeds} (3--5) for tighter ranges, and the \FBJ{} condition (backward plus joins).
+\item \textbf{Decoding cap ablation}: \texttt{max\_new\_tokens} large enough for the longest list, to separate memory
+  failures from truncation in the 16+ bin.
+\item \textbf{The grid}: the \texttt{small} world with SmolLM2-360M + LoRA, all five conditions, 3 seeds. It runs on
+  the laptop (the code is identical), but is roughly an order of magnitude more compute than the kill test, so
+  it is better spread over several nights with the resumable runner, or run on a free cloud GPU.
+\item \textbf{LLM reasoner} behind the same memory interface, to replace gold plans with learned decomposition.
+\item \textbf{Real data}: finding~1 (MeMo step 5 on MuSiQue with question-derived vs.\ automatic grouping) and
+  finding~3 (backward cards from facts extracted from documents); plans in \texttt{realdata/}.
+\end{enumerate}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+%=====================================================================
+\section{Project log}
+\label{app:log}
+%=====================================================================
+\begin{description}[leftmargin=1.5em]
+\item[M0 Skeleton] uv project, typer CLI, configs, hardware check, docs; hypotheses written before any run.
+\item[M1 World] syllable names, Zipf popularity, mentors without self/2-cycles; determinism tests.
+\item[M2 Cards and budgets] A/B templates, forward/backward/join cards, five conditions matched within $\pm2\%$,
+  coverage; leakage rules tested. The join-template setting was chosen after measuring coverage (App.~\ref{app:decisions}).
+\item[M3 Questions and plans] seven question types with typed plans; oracle + \texttt{KBMemory} = 100\%.
+\item[M4 Memory training] smoke model on CPU reached a 95.9\% train-phrasing probe; SmolLM2-135M on the laptop
+  GPU trained within 4\,GB.
+\item[M5 Evaluation] traces, probes, failure attribution (labels sum to the wrong-answer count; \texttt{set\_op}
+  zero), error model.
+\item[M6 Kill test] 4 conditions $\times$ 2 seeds on the laptop, run one seed at a time to keep each unattended job
+  under three hours.
+\item[M7 Error model] reported for every type and condition.
+\item[M8 Paper skeleton] \texttt{paper/main.md} filled from results by \texttt{ixmem paper}.
+\item[M9 Remote runner] notebook for Kaggle/Colab; its command sequence was verified on a fresh local clone (not
+  yet on a cloud GPU).
+\item[M10 Stubs] LLM reasoner interface; real-data plans.
+\item[This report] \texttt{ixmem latex} regenerates all numbers, tables and figures here from the run folders.
+\end{description}
+
+\paragraph{Bugs found and fixed.} (i) Probe truncation counts were always zero because the flags were read from a
+cache wrapper; accuracies were unaffected and the affected run was re-evaluated. (ii) A switch to a renamed
+gradient-checkpointing API (it takes different arguments) crashed the first kill-test attempt at model build,
+before any training; it was reverted and a regression test added. (iii) A transcription error in the lab notebook
+(a two-seed mean quoted as a single seed's value) was caught by re-computing from the files.
+
+%=====================================================================
+\section{Design decisions}
+\label{app:decisions}
+%=====================================================================
+Full, dated list in \texttt{docs/decisions.md}. The ones that affect the results:
+\begin{itemize}
+\item \textbf{One A template per form per join composition} (2 cards), not all 8. Measured before training on
+  the tiny world, seed~0: all 8 templates would let the oracle join set cover about 12\% of join-able test
+  compositions; one per form covers about 47\%. This gives the join conditions their best showing, which is the
+  conservative choice for H1; the cost is that a join item is seen in 2 phrasings per epoch, a fact in 8.
+\item \textbf{``Shared'' is a join kind} (a chain whose second hop is backward), so \FJo{} can cover shared
+  questions; \texttt{compare} questions get no join cards.
+\item \textbf{H1 credits join conditions with their better reasoner} (oracle or direct), the stricter reading.
+\item \textbf{Oracle top-up}: if the test compositions need fewer tokens than the budget, uniform joins fill the
+  rest (labelled); if more, they are subsampled. In the kill test they always needed more.
+\item \textbf{Questions are seeded by the world seed}, so all conditions and run seeds share one test set; join
+  sampling, data order and initialisation use the run seed.
+\item \textbf{Long sequences} train whole in smaller micro-batches (a token cap), with logits only at target
+  positions; best checkpoint saved in fp16.
+\end{itemize}
+
+%=====================================================================
+\section{Reproducing}
+%=====================================================================
+\begin{verbatim}
+uv sync
+uv run pytest                                   # full test suite, ~3 min on CPU
+uv run ixmem run -c configs/exp/killtest.yaml --seed 0
+uv run ixmem run -c configs/exp/killtest.yaml --seed 1
+uv run ixmem report                             # summary.csv, figures, tables
+uv run ixmem paper                              # paper/main.filled.md
+uv run ixmem latex                              # this PDF
+\end{verbatim}
+
+\end{document}

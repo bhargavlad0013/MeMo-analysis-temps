@@ -12,7 +12,7 @@ Dated entries: what ran, what it showed, what's next. Results are quoted only fr
 - M0–M3 done-checks pass (`uv run pytest`: world determinism, budgets within ±2%, leakage rules 1–5,
   OracleReasoner + KBMemory = 100% on every question type for smoke and tiny).
 - Tiny world budgets (seed 0, SmolLM2 tokenizer, `data/tiny/cards/.../budget_s0.json`): B0 = 211,056 tokens
-  (forward), B1 = 256,871 (forward + backward). Backward cards add only 18% to B0, so the join budget at
+  (forward), B1 = 256,871 (forward + backward). Backward cards add only 22% on top of B0 (18% of B1; corrected 2026-12-01 from "18% to B0"), so the join budget at
   matched B1 is ~46k tokens. With all 8 A templates per join composition, oracle joins could cover only 11.9% of
   join-able test compositions; with 1 template per form (the default, see decisions.md #6) 47.4%.
 - Seven backward lists exceed `max_list_len` 40 (longest: 101 subjects for one instrument); kept whole.
@@ -104,3 +104,18 @@ What's next (not run tonight): the `grid` config (remote), the LLM reasoner, rea
   pushing to GitHub and run the smoke config there once to complete the M9 done-check.
 - M10 stubs exist: `src/ixmem/reasoner/llm_api.py` (interface + config schema, raises NotImplementedError),
   `realdata/README.md`, `realdata/backward_cards.md`.
+
+## 2026-12-01 — LaTeX report and two extra analyses
+
+- New `ixmem latex` command: regenerates `latex/generated/` (number macros, tables) from `results/runs/*`, copies
+  figures and refs.bib into `latex/`, builds `latex/build/report.pdf` and copies it to
+  `index_not_join_report.pdf` in the project root.
+- New report tables (from `ixmem report`): `probes_A` (backward probe with training phrasing), `coverage_split`
+  (accuracy on join-able test questions whose composition was / was not in the join set) and `hypotheses`
+  (pre-registered counter-criteria computed from the metrics).
+- What they show: with training phrasing, F+B's p_i for lists of 16+ subjects is 4.8% (mean of 2 seeds), so
+  long lists are not memorised after 3 epochs regardless of phrasing. For F+J_oracle, direct accuracy on covered
+  compositions is 40.8% (chain2) and 12.8% (intersect), versus 16.6% and 0.0% on uncovered ones.
+- Consequence for the plan: early stopping on a forward-only probe under-trains backward and join cards; the next
+  kill test should stop on a probe that covers every card kind a condition trains on (see report §7).
+- Correction: the 2026-11-27 entry said backward cards add "18% to B0"; they add 22% of B0 (18% of B1).

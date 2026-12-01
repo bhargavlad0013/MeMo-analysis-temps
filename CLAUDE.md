@@ -30,3 +30,11 @@ Full plan: `SPEC.md`. Hypotheses: `docs/hypotheses.md`. Decisions: `docs/decisio
 - Configs are YAML, loaded into pydantic models. No magic constants in code.
 - Data files are JSONL. One record per line, with a stable `id` field.
 - Keep modules small. If a file passes ~300 lines, split it.
+
+## Report (LaTeX)
+- `latex/` holds only the LaTeX report: `report.tex` (hand-written prose), `generated/` (number macros and tables
+  written by `ixmem latex` from `results/runs/*`), `figures/`, `refs.bib`. Build output goes to `latex/build/`.
+- After ANY change that affects the report (new runs, decisions, text), run `uv run ixmem latex`: it regenerates
+  the inputs, compiles the PDF and copies it to `index_not_join_report.pdf` in the project root. Commit both.
+- Numbers in the report body come only from generated macros (`\res{FB}{intersect}{oracle}` etc.), never typed.
+- `2605.15156v2.pdf` (root) is the original MeMo paper: the reference for MeMo; keep it local, do not commit it.

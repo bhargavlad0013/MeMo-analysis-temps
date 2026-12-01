@@ -48,7 +48,8 @@ def budget_table(runs: list[dict]) -> str:
     return _md(["condition", "tokens", "ratio to B1", "cards", "generator calls", "coverage %"], rows) + note
 
 
-def probe_table(runs: list[dict], bins: list[int] | None = None) -> str:
+def probe_table(runs: list[dict], bins: list[int] | None = None, side: str = "B") -> str:
+    """p_f (A and B) and p_i (exact-set) by list length with template set `side`."""
     labels = bin_labels(bins or [1, 2, 4, 8, 16])
     rows = []
     for c in conditions_present(runs):
@@ -57,14 +58,13 @@ def probe_table(runs: list[dict], bins: list[int] | None = None) -> str:
         pfa = mean(m["probes"]["A"]["forward"]["overall"] for m in ms)
         cells = []
         for b in labels:
-            vals = [
-                m["probes"]["B"]["backward"]["by_bin"][b]["exact"]
-                for m in ms
-                if b in m["probes"]["B"]["backward"]["by_bin"]
-            ]
+            bb = [m["probes"][side]["backward"]["by_bin"] for m in ms]
+            vals = [x[b]["exact"] for x in bb if b in x]
             cells.append(f"{100 * mean(vals):.1f}" if vals else "–")
         rows.append([c, f"{100 * pfa:.1f}", f"{100 * pf:.1f}"] + cells)
-    note = "\np_f with train phrasing (A) and query phrasing (B); p_i (exact-set, B) by list length. Mean over seeds.\n"
+    phr = "query phrasing B" if side == "B" else "training phrasing A"
+    note = f"\np_f with train phrasing (A) and query phrasing (B); p_i (exact-set, {phr}) by list length."
+    note += " Mean over seeds.\n"
     return _md(["condition", "p_f (A)", "p_f (B)"] + [f"p_i {b}" for b in labels], rows) + note
 
 

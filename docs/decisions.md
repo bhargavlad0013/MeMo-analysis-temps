@@ -39,7 +39,7 @@ These fill gaps the spec leaves open. Each is a config knob where that makes sen
    no join cards (not one of the spec's join kinds); their coverage is reported as 0.
 6. **Join cards per composition: one A template per form (2 cards), not all 8.** Measured on `tiny`, seed 0,
    before any training (`build_all` output): the join budget B1 − B0 is only ~46k tokens (backward cards are
-   18% of B0). Rendering each composition with all 8 A templates covers 5.4% (uniform) and 11.9% (oracle) of
+   22% of B0, i.e. 18% of B1; corrected 2026-12-01 from "18% of B0"). Rendering each composition with all 8 A templates covers 5.4% (uniform) and 11.9% (oracle) of
    the join-able test compositions; 2 per form gives 10.1% / 22.9%; 1 per form gives 20.1% / 47.4%.
    With all 8, F+J_oracle would be a starved "upper bound" and H1 would pass for the wrong reason, so the
    default is `join_templates_per_form: 1` (template chosen per composition by a fixed hash), which gives the

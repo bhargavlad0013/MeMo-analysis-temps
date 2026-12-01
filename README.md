@@ -8,6 +8,7 @@ And does a simple error model (accuracy ≈ p_f^a · p_i^b) predict where it can
 - Hypotheses (frozen before runs): [docs/hypotheses.md](docs/hypotheses.md)
 - Design decisions: [docs/decisions.md](docs/decisions.md) · what ran: [docs/lab_notebook.md](docs/lab_notebook.md)
 - Paper draft (fills itself from results): [paper/main.md](paper/main.md)
+- **Report (PDF):** [index_not_join_report.pdf](index_not_join_report.pdf), built from [latex/report.tex](latex/report.tex) by `uv run ixmem latex`
 
 ## Setup
 
@@ -34,6 +35,7 @@ uv run ixmem eval      --config configs/exp/killtest.yaml --condition F+B --seed
 uv run ixmem run       --config configs/exp/killtest.yaml  # all of the above, every condition x seed, resumable
 uv run ixmem report    # results/summary.csv, results/figures/<exp>/*.png, results/tables/<exp>/*.md
 uv run ixmem paper     # copies figures/tables into paper/, renders paper/main.filled.md
+uv run ixmem latex     # regenerates latex/generated/*, builds the PDF, copies it to the project root
 ```
 
 `ixmem run` skips any run whose `results/runs/<run_id>/metrics.json` exists, so it can be stopped and

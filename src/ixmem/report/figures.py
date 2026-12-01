@@ -15,6 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from ixmem.report import tables  # noqa: E402
+from ixmem.report.analysis import coverage_split, coverage_split_table  # noqa: E402
 from ixmem.report.collect import (  # noqa: E402
     SUMMARY_FIELDS,
     acc_over_seeds,
@@ -25,6 +26,7 @@ from ixmem.report.collect import (  # noqa: E402
     summary_rows,
     write_csv,
 )
+from ixmem.report.hypotheses import check_hypotheses, hypotheses_table  # noqa: E402
 from ixmem.world.stats import bin_labels  # noqa: E402
 
 COND_COLORS = {
@@ -149,9 +151,16 @@ def fig_error_model(runs: list[dict], out: Path) -> Path:
             )
             ax.scatter(100 * pr, 100 * ob, s=40, color=COND_COLORS[c], edgecolor="white", linewidth=1.5, zorder=3,
                        label=c if t == types[0] else None)  # fmt: skip
-            if 100 * max(pr, ob) > 2 and 100 * min(pr, ob) < 80:  # label only points outside the dense corners
+            if (
+                100 * max(pr, ob) > 2 and 100 * min(pr, ob) < 80
+            ):  # label only points outside the dense corners
                 ax.annotate(
-                    t, (100 * pr, 100 * ob), xytext=(4, 3), textcoords="offset points", fontsize=6, color=MUTED
+                    t,
+                    (100 * pr, 100 * ob),
+                    xytext=(4, 3),
+                    textcoords="offset points",
+                    fontsize=6,
+                    color=MUTED,
                 )
     ax.text(98, 2, "unlabelled points: see table error_model", ha="right", fontsize=6, color=MUTED)
     ax.set_xlim(-2, 102)
@@ -190,9 +199,14 @@ def make_report(runs_dir: Path, out_dir: Path) -> list[Path]:
             "killtest": tables.accuracy_table(exp_runs, "oracle", 4, KILLTEST_TYPES),
             "budget": tables.budget_table(exp_runs),
             "probes": tables.probe_table(exp_runs),
+            "probes_A": tables.probe_table(exp_runs, side="A"),
+            "hypotheses": hypotheses_table(check_hypotheses(exp_runs)),
             "error_model": tables.error_model_table(exp_runs),
             "attribution": tables.attribution_table(exp_runs),
         }
+        split = coverage_split(exp_runs)
+        if split is not None:
+            tabs["coverage_split"] = coverage_split_table(split, conditions_present(exp_runs))
         for name, md in tabs.items():
             p = tdir / f"{name}.md"
             p.write_text(md, encoding="utf-8")

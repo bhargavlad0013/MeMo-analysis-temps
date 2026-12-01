@@ -35,6 +35,10 @@ Thumbs.db
 
 # reference papers dropped in the root (not ours to redistribute)
 /*.pdf
+!/index_not_join_report.pdf
 
 # run logs (stdout of long runs)
 results/logs/
+
+# LaTeX build artifacts (the PDF is copied to the project root)
+latex/build/
