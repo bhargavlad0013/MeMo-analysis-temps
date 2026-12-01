@@ -1,0 +1,12 @@
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrrrr}
+\toprule
+\textbf{condition} & \textbf{fwd1} & \textbf{bwd1} & \textbf{chain2} & \textbf{chain3} & \textbf{intersect} & \textbf{shared} & \textbf{compare} & \textbf{MAE} \\
+\midrule
+F & 95.8 / 95.0 & 0.5 / 0.5 & 91.9 / 94.0 & 86.6 / 89.2 & 0.0 / 0.0 & 0.0 / 0.0 & 93.1 / 99.0 & 1.6 \\
+F+B & 94.5 / 94.0 & 38.7 / 37.7 & 91.6 / 90.8 & 90.1 / 91.0 & 3.7 / 12.2 & 18.1 / 16.8 & 84.9 / 97.0 & 4.6 \\
+F+J & 84.6 / 86.2 & 0.5 / 0.5 & 68.2 / 71.8 & 62.2 / 61.0 & 0.0 / 0.2 & 0.0 / 0.2 & 86.5 / 97.0 & 4.1 \\
+F+J\_oracle & 96.3 / 96.2 & 0.5 / 0.5 & 92.0 / 91.3 & 90.2 / 94.5 & 0.0 / 0.8 & 0.0 / 0.5 & 89.4 / 97.2 & 2.2 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip{\footnotesize Predicted / observed oracle accuracy (\%) at max\_turns = 4, and mean absolute error (points). Mean over seeds.}

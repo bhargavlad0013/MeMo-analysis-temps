@@ -1,0 +1,25 @@
+{
+  "best_epoch": 3,
+  "best_train_probe_acc": 0.9722222222222222,
+  "device": "cuda",
+  "epochs": 4,
+  "final_train_probe_acc": 0.9722222222222222,
+  "gpu_name": "NVIDIA GeForce RTX 2050",
+  "grad_accum_final": 4,
+  "micro_batch_final": 16,
+  "n_cards": 16098,
+  "oom_events": [],
+  "optimizer_steps": 1043,
+  "peak_vram_gb": 3.023,
+  "precision": "bf16",
+  "stop_reason": "target",
+  "tokens_per_epoch": 256670,
+  "train_probe_history": [
+    0.28174603174603174,
+    0.7301587301587301,
+    0.9047619047619048,
+    0.9722222222222222
+  ],
+  "train_time_s": 920.1,
+  "truncated_cards": 0
+}

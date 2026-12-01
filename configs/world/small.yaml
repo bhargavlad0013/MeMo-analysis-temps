@@ -1,0 +1,8 @@
+# ~5x larger than tiny: remote grid runs.
+name: small
+seed: 0
+counts: {person: 1500, city: 200, company: 150, university: 75, instrument: 60, country: 40}
+zipf_s: 1.1
+questions:
+  n_test_per_type: 200
+  n_dev_per_type: 50

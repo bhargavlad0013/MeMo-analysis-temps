@@ -1,0 +1,11 @@
+# SmolLM2-360M + LoRA (remote, or laptop with small batches).
+name: smollm360m-lora
+kind: hf
+hf_id: HuggingFaceTB/SmolLM2-360M
+tokenizer: HuggingFaceTB/SmolLM2-135M
+lora: {r: 32, alpha: 64, dropout: 0.0}
+train:
+  micro_batch: 16
+  grad_accum: 4
+  lr: 1.0e-3
+  max_epochs: 60

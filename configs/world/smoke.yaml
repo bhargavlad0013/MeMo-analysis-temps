@@ -1,0 +1,8 @@
+# ~10x smaller than tiny: for CPU smoke tests in minutes.
+name: smoke
+seed: 0
+counts: {person: 30, city: 5, company: 4, university: 3, instrument: 3, country: 2}
+zipf_s: 1.1
+questions:
+  n_test_per_type: 20
+  n_dev_per_type: 10

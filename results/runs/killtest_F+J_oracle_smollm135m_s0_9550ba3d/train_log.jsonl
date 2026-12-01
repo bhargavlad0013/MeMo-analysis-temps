@@ -1,0 +1,3 @@
+{"epoch": 0, "loss": 2.322958031963171, "train_probe_acc": 0.16666666666666666, "lr": 0.00016738197424892703, "step": 259, "tokens_seen": 256657, "epoch_time_s": 331.08, "micro_batch": 16, "grad_accum": 4, "peak_vram_gb": 2.997}
+{"epoch": 1, "loss": 0.8047976139517344, "train_probe_acc": 0.8333333333333334, "lr": 0.0002999915269406122, "step": 517, "tokens_seen": 256657, "epoch_time_s": 390.32, "micro_batch": 16, "grad_accum": 4, "peak_vram_gb": 2.997}
+{"epoch": 2, "loss": 0.5130305317144056, "train_probe_acc": 0.9722222222222222, "lr": 0.0002996870490296599, "step": 776, "tokens_seen": 256657, "epoch_time_s": 386.01, "micro_batch": 16, "grad_accum": 4, "peak_vram_gb": 2.997}

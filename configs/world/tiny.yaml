@@ -1,0 +1,8 @@
+# Kill-test world (SPEC.md 4.1 sizes).
+name: tiny
+seed: 0
+counts: {person: 300, city: 40, company: 30, university: 15, instrument: 12, country: 8}
+zipf_s: 1.1
+questions:
+  n_test_per_type: 200
+  n_dev_per_type: 50

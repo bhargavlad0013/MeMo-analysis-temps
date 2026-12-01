@@ -1,0 +1,6 @@
+# Full grid: remote (Kaggle/Colab) only.
+name: grid
+world: configs/world/small.yaml
+model: configs/model/smollm_360m_lora.yaml
+conditions: [F, F+B, F+J, F+B+J, F+J_oracle]
+seeds: [0, 1, 2]

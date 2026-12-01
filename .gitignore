@@ -1,0 +1,44 @@
+# environments and tool state (kept inside the project folder)
+.venv/
+.uv/
+.tools/
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# generated data and run outputs
+data/
+results/runs/*
+!results/runs/.gitkeep
+!results/runs/*/
+results/runs/*/*
+!results/runs/*/metrics.json
+!results/runs/*/config.json
+!results/runs/*/train_log.jsonl
+!results/runs/*/train_summary.json
+results/figures/
+*.safetensors
+*.bin
+*.pt
+
+# notebooks checkpoints, OS files
+.ipynb_checkpoints/
+Thumbs.db
+.DS_Store
+
+# secrets
+.env
+*.key
+
+# reference papers dropped in the root (not ours to redistribute)
+/*.pdf
+!/index_not_join_report.pdf
+
+# run logs (stdout of long runs)
+results/logs/
+
+# LaTeX build artifacts (the PDF is copied to the project root)
+latex/build/

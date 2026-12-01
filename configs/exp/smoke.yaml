@@ -1,0 +1,8 @@
+# Minutes on CPU: full pipeline sanity check.
+name: smoke
+world: configs/world/smoke.yaml
+model: configs/model/gpt2_scratch.yaml
+conditions: [F, F+B, F+J]
+seeds: [0]
+eval:
+  probe_n_per_relation: 30
