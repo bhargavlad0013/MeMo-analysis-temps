@@ -79,3 +79,21 @@ These fill gaps the spec leaves open. Each is a config knob where that makes sen
     the 2–3 h limit for unsupervised jobs, `ixmem run --seed 0` and `--seed 1` are run as separate jobs. Run ids
     do not change.
 16. **Value labels on `killtest.png` bars**, so a 0% bar reads as zero rather than missing.
+
+## 2026-12-03 — After the external review of the v1 report
+
+17. **Kill test v2** (`configs/exp/killtest2.yaml`): early stopping on a train-phrasing probe over every card kind
+    the condition trains on (forward, backward, join; each ≥ 95%), else 5-epoch plateau or 20-epoch cap; 512 new
+    tokens for list answers in probes and evaluation. v1 runs are kept as they are (their run ids are unchanged:
+    new train fields are left out of the config hash while at their defaults, tested).
+18. **Filter plans** (`oracle_filter`) are an additional, evaluation-only reasoner. They do not replace the gold
+    plan in `killtest.png` or in the hypothesis checks; H1 keeps its pre-registered definition (oracle reasoner
+    for F+B). Filter results are reported beside it, with memory calls per question.
+19. **Error model.** H4's pre-registered criterion (MAE ≤ 10 points over (type, condition) cells, test-side probes)
+    is still what the hypothesis table checks. In addition, every run now reports (a) the v1 model's error on
+    multi-step types only, and (b) error model v2, calibrated on dev traces with per-name recall for backward steps.
+    These are extra reporting, not a change to H4. `docs/hypotheses.md` is not edited.
+20. **Kill test v2 checks the same H1–H4 counter-criteria** on the new runs (a replication under better training),
+    reported in a separate table; v1's table is unchanged.
+21. **Overnight queue order** F+B, F+J_oracle, F+J, F (seed 0), then seed 1, with a training deadline so the
+    evaluation and report finish by morning; skipped runs are logged in `docs/experiment_timings.md`.
