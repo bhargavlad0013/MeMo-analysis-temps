@@ -33,6 +33,9 @@ def test_smoke_pipeline_cpu(tmp_path):
             assert a["labels"]["set_op"] == 0
         assert m["error_model"]["by_type"]
         preds = read_jsonl(rd / "predictions.jsonl")
-        assert len(preds) == m["n_test_questions"] * 2 * 4  # 2 reasoners x 4 turn budgets
+        assert len(preds) == m["n_test_questions"] * (2 * 4 + 1)  # 2 reasoners x 4 turn budgets + filter
+        assert "oracle_filter" in m["accuracy"]["intersect"] and m["mean_memory_calls"]["oracle_filter"]
+        assert m["error_model_v2"]["by_type"] and "mean_abs_error_multistep" in m["error_model"]
+        assert (rd / "predictions_dev.jsonl").is_file()
     # second call is a no-op (resumable)
     assert run_experiment(r) == done

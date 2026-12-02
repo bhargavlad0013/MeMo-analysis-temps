@@ -18,6 +18,7 @@
 \newcommand{\cs}[4]{\getnum{cs@#1@#2@#3@#4}}           % coverage split: cond, type, reasoner, covered/uncovered
 \newcommand{\counterof}[1]{\getnum{counter@#1}}
 \newcommand{\num}[1]{\getnum{#1}}
+\newcommand{\X}[2]{\getnum{#1:#2}}  % number of another experiment
 \expandafter\def\csname res@F@fwd1@oracle@T1\endcsname{95.0}
 \expandafter\def\csname resmin@F@fwd1@oracle@T1\endcsname{94.5}
 \expandafter\def\csname resmax@F@fwd1@oracle@T1\endcsname{95.5}
@@ -1044,3 +1045,5 @@
 \expandafter\def\csname cs@FJ@shared@direct@uncovered\endcsname{0.0}
 \expandafter\def\csname cs@FJ@shared@oracle@covered\endcsname{0.0}
 \expandafter\def\csname cs@FJ@shared@oracle@uncovered\endcsname{0.3}
+\expandafter\def\csname epochsmin\endcsname{3}
+\expandafter\def\csname epochsmax\endcsname{4}

@@ -161,7 +161,7 @@ is implemented but was not part of the kill test.
 
 \begin{table}[H]
 \centering\small
-\input{generated/tables/budget.tex}
+\input{generated/tables/killtest/budget.tex}
 \caption{Training budget per condition. Coverage = share of join-able test questions (chain2, chain3, intersect,
 shared) whose composition appears among the condition's join cards.}
 \label{tab:budget}
@@ -253,7 +253,7 @@ shown, at turn budget $T=4$ unless stated. Every run stopped at the train-phrasi
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.92\linewidth]{figures/killtest.png}
+\includegraphics[width=0.92\linewidth]{figures/killtest/killtest.png}
 \caption{Kill test: accuracy by condition with the oracle reasoner ($T=4$). Bars are means over seeds, whiskers
 the min--max range.}
 \label{fig:killtest}
@@ -261,14 +261,14 @@ the min--max range.}
 
 \begin{table}[H]
 \centering\small
-\input{generated/tables/summary.tex}
+\input{generated/tables/killtest/summary.tex}
 \caption{Oracle reasoner, all question types ($T=4$).}
 \label{tab:summary}
 \end{table}
 
 \begin{table}[H]
 \centering\small
-\input{generated/tables/summary_direct.tex}
+\input{generated/tables/killtest/summary_direct.tex}
 \caption{Direct reasoner (one call per question), all question types.}
 \label{tab:direct}
 \end{table}
@@ -297,7 +297,7 @@ templates. We report this as observed; its cause is not established.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\linewidth]{figures/killtest_direct.png}
+\includegraphics[width=0.85\linewidth]{figures/killtest/killtest_direct.png}
 \caption{The same comparison with the direct reasoner.}
 \end{figure}
 
@@ -311,7 +311,7 @@ the join cards under query phrasing after 3 epochs.
 
 \begin{table}[H]
 \centering\small
-\input{generated/tables/coverage_split.tex}
+\input{generated/tables/killtest/coverage_split.tex}
 \caption{Accuracy on covered vs.\ uncovered join-able test questions.}
 \label{tab:covsplit}
 \end{table}
@@ -319,7 +319,7 @@ the join cards under query phrasing after 3 epochs.
 \subsection{Turn budget}
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.62\linewidth]{figures/turns.png}
+\includegraphics[width=0.62\linewidth]{figures/killtest/turns.png}
 \caption{Intersect accuracy vs.\ turn budget (oracle reasoner). Intersect plans need 2 memory calls, so $T=1$
 gives 0 by construction.}
 \end{figure}
@@ -327,14 +327,14 @@ gives 0 by construction.}
 \subsection{Probes: what the memory knows}
 \begin{table}[H]
 \centering\small
-\input{generated/tables/probes.tex}
+\input{generated/tables/killtest/probes.tex}
 \caption{Single-hop probes with query phrasing (B). $p_f$ forward accuracy; $p_i$ exact-set backward accuracy by
 list length.}
 \label{tab:probesB}
 \end{table}
 \begin{table}[H]
 \centering\small
-\input{generated/tables/probes_A.tex}
+\input{generated/tables/killtest/probes_A.tex}
 \caption{The same with training phrasing (A) for $p_i$: how well the backward cards themselves were learned.}
 \label{tab:probesA}
 \end{table}
@@ -349,7 +349,7 @@ after 3 epochs, independent of phrasing. A known confound: lists beyond roughly 
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.62\linewidth]{figures/probe_listlen.png}
+\includegraphics[width=0.62\linewidth]{figures/killtest/probe_listlen.png}
 \caption{Backward probe accuracy vs.\ list length (query phrasing).}
 \label{fig:listlen}
 \end{figure}
@@ -357,12 +357,12 @@ after 3 epochs, independent of phrasing. A known confound: lists beyond roughly 
 \subsection{Error model}
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.55\linewidth]{figures/error_model.png}
+\includegraphics[width=0.55\linewidth]{figures/killtest/error_model.png}
 \caption{Predicted vs.\ observed oracle accuracy per (question type, condition), means over seeds.}
 \end{figure}
 \begin{table}[H]
 \centering\small
-\input{generated/tables/error_model.tex}
+\input{generated/tables/killtest/error_model.tex}
 \caption{Error model: predicted / observed oracle accuracy and mean absolute error (MAE) per condition.}
 \label{tab:errmodel}
 \end{table}
@@ -382,7 +382,7 @@ failures are missing list members (\attr{FB}{bwdmissing} of \attr{FB}{wrong} wro
 
 \begin{table}[H]
 \centering\small
-\input{generated/tables/attribution.tex}
+\input{generated/tables/killtest/attribution.tex}
 \caption{First wrong step of each wrong oracle answer ($T=4$), summed over seeds.}
 \label{tab:attr}
 \end{table}
@@ -412,6 +412,129 @@ H4 & MAE \num{maeall} points over \num{ncells} cells; \num{ncellsover} cells abo
 \caption{Pre-registered checks. ``no'' means the result that would count against the hypothesis did not occur.}
 \label{tab:hyp}
 \end{table}
+
+%=====================================================================
+\section{Follow-up after review (December 3)}
+%=====================================================================
+\label{sec:followup}
+
+An external review of the first version of this report agreed with its main caveat and added three points it had
+missed. This section records what was changed in response and what the overnight runs measured.
+
+\paragraph{Review points.}
+(1) The gold plan for \texttt{intersect} asks for two complete lists and needs both nearly exact; a database would
+fetch one list and check each name with forward lookups, which are far more reliable. Most \FB{} failures are
+missing list members (\attr{FB}{bwdmissing} of \attr{FB}{wrong}), which this avoids. It needs no retraining.
+(2) The error model's \num{maeall}-point error is flattered: most cells sit near 0\% or 95\%, and single-step
+cells are partly circular (single-step probes predicting single-step questions). Report the error on multi-step
+types separately and calibrate on dev data, not on test-side probes.
+(3) The intersection prediction multiplies exact-list accuracies, but an intersection only needs every answer name
+to be in both lists and no wrong name in both; per-name recall is the right quantity.
+
+\paragraph{Changes.}
+\begin{itemize}
+\item \textbf{Filter plans} (\texttt{reasoner/oracle\_filter.py}): for \texttt{intersect}, fetch both backward lists,
+  take the \emph{shorter returned} list as candidates and keep each candidate whose forward lookup on the other
+  relation matches; for \texttt{shared}, verify each listed person with a forward lookup. Only memory outputs choose
+  candidates. Reported without a turn limit, together with the mean number of memory calls.
+\item \textbf{Error model v2} (\texttt{eval/error\_model\_v2.py}): calibrated on oracle traces of the \emph{dev}
+  split (steps whose input was correct), predicting \emph{test} accuracy; per-name recall and an extra-name rate for
+  backward steps; a coin-flip term for \texttt{compare} (a wrong year still picks the right person half the time);
+  error reported over all types and over multi-step types (chain2, chain3, intersect, shared, compare).
+\item \textbf{Kill test v2} (\texttt{configs/exp/killtest2.yaml}): early stopping on a train-phrasing probe over
+  \emph{every} card kind the condition trains on (forward, backward, join; each must reach 95\%), otherwise a
+  5-epoch plateau or a 20-epoch cap; list answers may use 512 new tokens, so the longest list (101 names) fits.
+  Everything else (world, cards, budgets, model, optimizer) is unchanged. Runs were ordered so the key comparison
+  finishes first: \FB, \FJo, \FJ, \F{} for seed~0, then seed~1.
+\end{itemize}
+
+\subsection{Filter plans on the v1 checkpoints}
+\IfFileExists{generated/tables/killtest/filter.tex}{%
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest/filter.tex}
+\caption{Gold plan vs.\ filter plan on the v1 kill-test checkpoints (no retraining).}
+\label{tab:filter1}
+\end{table}
+With the filter plan, \FB{} answers \res{FB}{intersect}{oracle_filter}\pct{} of intersection questions
+(gold plan: \res{FB}{intersect}{oracle}\pct) using \num{calls@FB@oracle_filter@intersect} memory calls per
+question on average, and \res{FB}{shared}{oracle_filter}\pct{} of shared-value questions
+(gold plan: \res{FB}{shared}{oracle}\pct).}{\emph{Pending: the v1 checkpoints have not been re-evaluated yet.}}
+
+\subsection{Error model v2}
+\IfFileExists{generated/tables/killtest/error_model_v2.tex}{%
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest/error_model_v2.tex}
+\caption{Error model v2 on the v1 kill test (dev-calibrated), with v1 and v2 errors over all and multi-step types.}
+\label{tab:em2v1}
+\end{table}
+On the v1 kill test, the v1 model's error is \num{maeiall} points over all types but \num{maeiallm} over
+multi-step types; v2 gives \num{maeiiall} and \num{maeiiallm}.}{\emph{Pending.}}
+
+\subsection{Kill test v2: every card kind trained}
+\IfFileExists{generated/tables/killtest2/summary.tex}{%
+Runs completed: \X{killtest2}{nruns} (epochs per run \X{killtest2}{epochsmin}--\X{killtest2}{epochsmax}; training
+\X{killtest2}{trainmin}--\X{killtest2}{trainmax} minutes per run). Per-run details are in
+Table~\ref{tab:timings2}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/killtest2/killtest.png}
+\caption{Kill test v2: accuracy by condition with the gold-plan oracle reasoner ($T=4$).}
+\end{figure}
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest2/summary.tex}
+\caption{Kill test v2, gold-plan oracle reasoner, all question types.}
+\end{table}
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest2/summary_direct.tex}
+\caption{Kill test v2, direct reasoner.}
+\end{table}
+\IfFileExists{generated/tables/killtest2/filter.tex}{%
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest2/filter.tex}
+\caption{Kill test v2: gold plan vs.\ filter plan.}
+\end{table}}{}
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest2/probes_A.tex}
+\caption{Kill test v2: probes with training phrasing (how well each card kind was learned).}
+\end{table}
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest2/probes.tex}
+\caption{Kill test v2: probes with query phrasing.}
+\end{table}
+\IfFileExists{generated/tables/killtest2/coverage_split.tex}{%
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest2/coverage_split.tex}
+\caption{Kill test v2: covered vs.\ uncovered join compositions.}
+\end{table}}{}
+\IfFileExists{generated/tables/killtest2/error_model_v2.tex}{%
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest2/error_model_v2.tex}
+\caption{Kill test v2: error model v2.}
+\end{table}}{}
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest2/hypotheses.tex}
+\caption{Kill test v2: the pre-registered counter-criteria applied to the v2 runs (hypotheses unchanged).}
+\end{table}
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest2/timings.tex}
+\caption{Kill test v2: per-run training and evaluation cost.}
+\label{tab:timings2}
+\end{table}
+
+\paragraph{Findings.} \input{findings_killtest2.tex}
+}{\emph{Pending: kill test v2 runs are queued overnight (scripts/overnight.sh).}}
 
 %=====================================================================
 \section{Discussion and threats to validity}
@@ -446,6 +569,7 @@ The evidence is still weak, for reasons that the next experiments must remove be
 \item \textbf{Fix the training confound} (laptop, $\approx$2--4\,h per seed): early-stop on a probe that covers all
   card kinds a condition trains on (forward, backward and join cards, train phrasing), or train every condition
   for the same fixed number of epochs; re-run the kill test and check whether \FB{} still beats \FJo.
+  \emph{Started December 3 as kill test v2 (Section~\ref{sec:followup}); also covers the decoding-cap item below.}
 \item \textbf{More seeds} (3--5) for tighter ranges, and the \FBJ{} condition (backward plus joins).
 \item \textbf{Decoding cap ablation}: \texttt{max\_new\_tokens} large enough for the longest list, to separate memory
   failures from truncation in the 16+ bin.
@@ -513,6 +637,25 @@ Full, dated list in \texttt{docs/decisions.md}. The ones that affect the results
 \end{itemize}
 
 %=====================================================================
+\section{Compute and timings}
+\label{app:timings}
+%=====================================================================
+Measured on the laptop (\num{gpu}, 4\,GB) so future runs can be planned. Per-run cost of the v1 kill test:
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest/timings.tex}
+\caption{Kill test v1: per-run training and evaluation cost.}
+\end{table}
+\IfFileExists{generated/tables/experiment_timings.tex}{%
+Wall-clock log of every queued job (from \texttt{docs/experiment\_timings.md}, written by
+\texttt{scripts/overnight.sh}):
+\begin{table}[H]
+\centering\small
+\input{generated/tables/experiment_timings.tex}
+\caption{Queued jobs and their wall-clock duration.}
+\end{table}}{}
+
+%=====================================================================
 \section{Reproducing}
 %=====================================================================
 \begin{verbatim}
@@ -523,6 +666,7 @@ uv run ixmem run -c configs/exp/killtest.yaml --seed 1
 uv run ixmem report                             # summary.csv, figures, tables
 uv run ixmem paper                              # paper/main.filled.md
 uv run ixmem latex                              # this PDF
+bash scripts/overnight.sh 07:15 09:00            # kill test v2 queue (train, eval, report)
 \end{verbatim}
 
 \end{document}

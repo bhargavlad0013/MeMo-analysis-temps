@@ -81,3 +81,21 @@ def test_direct_reasoner_one_call(smoke_env):
     for q, t in zip(qs, traces, strict=True):
         if q["type"] == "fwd1":
             assert score(t["answer"], q["answer"], False)["correct"]
+
+
+@pytest.mark.parametrize("env_name", ["smoke_env", "tiny_env"])
+def test_filter_reasoner_kb_memory_is_perfect(env_name, request):
+    from ixmem.reasoner.oracle_filter import FilterReasoner
+
+    env = request.getfixturevalue(env_name)
+    kb = KB.load(env.world.out_dir)
+    qs = _qs(env)
+    traces = FilterReasoner(kb).answer_batch(qs, KBMemory(kb), max_turns=10_000)
+    for q, t in zip(qs, traces, strict=True):
+        assert score(t["answer"], q["answer"], q["answer_is_set"])["correct"], (
+            q["id"],
+            t["answer"],
+            q["answer"],
+        )
+        if q["type"] == "intersect":
+            assert t["n_calls"] == 2 + min(len(kb.bwd(q["relations"][j], q["anchors"][j])) for j in (0, 1))

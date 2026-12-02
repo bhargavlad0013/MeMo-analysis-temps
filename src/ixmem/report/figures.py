@@ -204,6 +204,13 @@ def make_report(runs_dir: Path, out_dir: Path) -> list[Path]:
             "error_model": tables.error_model_table(exp_runs),
             "attribution": tables.attribution_table(exp_runs),
         }
+        tabs["timings"] = tables.timing_table(exp_runs)
+        for name, md in (
+            ("filter", tables.filter_table(exp_runs)),
+            ("error_model_v2", tables.error_model_v2_table(exp_runs)),
+        ):
+            if md:
+                tabs[name] = md
         split = coverage_split(exp_runs)
         if split is not None:
             tabs["coverage_split"] = coverage_split_table(split, conditions_present(exp_runs))
