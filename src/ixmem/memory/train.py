@@ -19,6 +19,7 @@ from ixmem.cards.encode import encode_card
 from ixmem.config import ModelConfig, TrainConfig
 from ixmem.eval.parse import NameIndex
 from ixmem.eval.probes import accuracy, forward_items, run_items, sample_facts
+from ixmem.memory.card_probe import sample_card_probe, score_card_probe
 from ixmem.memory.infer import HFMemory
 from ixmem.memory.model import (
     DTYPES,
@@ -153,6 +154,12 @@ def train_memory(
     model.train()
     index = NameIndex(kb.entities)
     probe = make_train_probe(kb, tc, seed)
+    card_probe = (
+        sample_card_probe(cards_file, tc.probe_n_per_kind, derive_seed(seed, "card-probe"))
+        if tc.stop_probe == "all_kinds"
+        else None
+    )
+    best_kinds: dict[str, float] = {}
 
     offsets = jsonl_line_offsets(cards_file)
     lengths = card_lengths(cards_file, offsets)
@@ -234,12 +241,26 @@ def train_memory(
                 f.write(json.dumps(ev) + "\n")
             continue
 
-        acc = probe_accuracy(model, tok, device, probe, index, tc.probe_batch_size, mnt_single, amp_dtype)
+        t_probe = time.time()
+        fwd_acc = probe_accuracy(model, tok, device, probe, index, tc.probe_batch_size, mnt_single, amp_dtype)
+        kind_acc: dict[str, float] = {}
+        if card_probe is not None:
+            mem = HFMemory(model, tok, device, tc.probe_batch_size)
+            with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp_dtype is not None):
+                kind_acc = score_card_probe(mem, card_probe, mnt_single, tc.probe_max_new_tokens_list)
+            # all_kinds: progress = mean over kinds; target reached only when EVERY kind reaches it
+            acc = sum(kind_acc.values()) / len(kind_acc)
+            reached = min(kind_acc.values()) >= tc.early_stop_target
+        else:
+            acc, reached = fwd_acc, fwd_acc >= tc.early_stop_target
         history.append(acc)
         rec = {
             "epoch": epoch,
             "loss": loss_sum / max(1, loss_n),
             "train_probe_acc": acc,
+            "train_probe_fwd_facts": fwd_acc,
+            "train_probe_kinds": kind_acc,
+            "probe_time_s": round(time.time() - t_probe, 2),
             "lr": lr_at(step),
             "step": step,
             "tokens_seen": tokens_seen,
@@ -250,11 +271,15 @@ def train_memory(
         }
         with log_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")
-        log.info("epoch %d loss %.4f probe %.3f (%.1fs)", epoch, rec["loss"], acc, rec["epoch_time_s"])
+        log.info(
+            "epoch %d loss %.4f probe %.3f %s (%.1fs)", epoch, rec["loss"], acc,
+            {k: round(v, 3) for k, v in kind_acc.items()}, rec["epoch_time_s"],
+        )  # fmt: skip
         if acc > best["acc"] + 1e-9:
             best = {"acc": acc, "epoch": epoch, "state": trainable_state(model, DTYPES[tc.save_dtype])}
+            best_kinds = kind_acc
         epoch += 1
-        if acc >= tc.early_stop_target:
+        if reached:
             stop_reason = "target"
             break
         if len(history) > tc.plateau_patience:
@@ -277,6 +302,8 @@ def train_memory(
         "epochs": epoch,
         "best_epoch": best["epoch"],
         "best_train_probe_acc": best["acc"],
+        "best_train_probe_kinds": best_kinds,
+        "stop_probe": tc.stop_probe,
         "final_train_probe_acc": history[-1] if history else None,
         "train_probe_history": history,
         "stop_reason": stop_reason,
