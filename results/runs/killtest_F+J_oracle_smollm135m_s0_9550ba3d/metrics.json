@@ -44,6 +44,13 @@
           "f1": 0.044334622979036876,
           "n": 102
         }
+      },
+      "oracle_filter": {
+        "1000": {
+          "acc": 0.0,
+          "f1": 0.044334622979036876,
+          "n": 102
+        }
       }
     },
     "chain2": {
@@ -86,6 +93,13 @@
           "n": 200
         },
         "4": {
+          "acc": 0.92,
+          "f1": 0.92,
+          "n": 200
+        }
+      },
+      "oracle_filter": {
+        "1000": {
           "acc": 0.92,
           "f1": 0.92,
           "n": 200
@@ -136,6 +150,13 @@
           "f1": 0.92,
           "n": 200
         }
+      },
+      "oracle_filter": {
+        "1000": {
+          "acc": 0.92,
+          "f1": 0.92,
+          "n": 200
+        }
       }
     },
     "compare": {
@@ -178,6 +199,13 @@
           "n": 200
         },
         "4": {
+          "acc": 0.955,
+          "f1": 0.955,
+          "n": 200
+        }
+      },
+      "oracle_filter": {
+        "1000": {
           "acc": 0.955,
           "f1": 0.955,
           "n": 200
@@ -228,6 +256,13 @@
           "f1": 0.955,
           "n": 200
         }
+      },
+      "oracle_filter": {
+        "1000": {
+          "acc": 0.955,
+          "f1": 0.955,
+          "n": 200
+        }
       }
     },
     "intersect": {
@@ -272,6 +307,13 @@
         "4": {
           "acc": 0.01,
           "f1": 0.01,
+          "n": 200
+        }
+      },
+      "oracle_filter": {
+        "1000": {
+          "acc": 0.025,
+          "f1": 0.04,
           "n": 200
         }
       }
@@ -320,6 +362,13 @@
           "f1": 0.13148445042752827,
           "n": 200
         }
+      },
+      "oracle_filter": {
+        "1000": {
+          "acc": 0.0,
+          "f1": 0.13694412528737476,
+          "n": 200
+        }
       }
     }
   },
@@ -354,6 +403,14 @@
     },
     "joinable": 0.47375,
     "overall": 0.2910906298003072
+  },
+  "dev_oracle_accuracy": {
+    "chain2": 0.9,
+    "chain3": 0.9,
+    "compare": 0.96,
+    "fwd1": 0.94,
+    "intersect": 0.0,
+    "shared": 0.0
   },
   "error_model": {
     "by_type": {
@@ -400,13 +457,67 @@
         "predicted": 0.0
       }
     },
-    "mean_abs_error": 0.02359297450980385
+    "mean_abs_error": 0.02359297450980385,
+    "mean_abs_error_multistep": 0.03073771333333306
+  },
+  "error_model_v2": {
+    "by_type": {
+      "bwd1": {
+        "abs_error": 0,
+        "n": 102,
+        "observed": 0,
+        "predicted": 0
+      },
+      "chain2": {
+        "abs_error": 0.0005744617910784511,
+        "n": 200,
+        "observed": 0.92,
+        "predicted": 0.9205744617910785
+      },
+      "chain3": {
+        "abs_error": 0.04210744784347642,
+        "n": 200,
+        "observed": 0.92,
+        "predicted": 0.8778925521565236
+      },
+      "compare": {
+        "abs_error": 0.010228287258203461,
+        "n": 200,
+        "observed": 0.955,
+        "predicted": 0.9652282872582034
+      },
+      "fwd1": {
+        "abs_error": 0.0029316816044993033,
+        "n": 200,
+        "observed": 0.955,
+        "predicted": 0.9520683183955007
+      },
+      "intersect": {
+        "abs_error": 0.009388274275977809,
+        "n": 200,
+        "observed": 0.01,
+        "predicted": 0.0006117257240221923
+      },
+      "shared": {
+        "abs_error": 0.0004791157851129077,
+        "n": 200,
+        "observed": 0,
+        "predicted": 0.0004791157851129077
+      }
+    },
+    "calibration_n": {
+      "bwd_steps": 147,
+      "fwd_steps": 444,
+      "intersect": 0
+    },
+    "mean_abs_error": 0.009387038365478335,
+    "mean_abs_error_multistep": 0.01255551739076981
   },
   "eval": {
-    "memory_queries": 3732,
-    "peak_vram_gb": 0.465,
+    "memory_queries": 4114,
+    "peak_vram_gb": 0.462,
     "precision": "bf16",
-    "time_s": 44.8
+    "time_s": 58.2
   },
   "exp": "killtest",
   "failure_attribution": {
@@ -653,6 +764,35 @@
         "set_op": 0
       },
       "total_wrong": 550
+    }
+  },
+  "mean_memory_calls": {
+    "direct": {
+      "bwd1": 1.0,
+      "chain2": 1.0,
+      "chain3": 1.0,
+      "compare": 1.0,
+      "fwd1": 1.0,
+      "intersect": 1.0,
+      "shared": 1.0
+    },
+    "oracle": {
+      "bwd1": 1.0,
+      "chain2": 2.0,
+      "chain3": 3.0,
+      "compare": 2.0,
+      "fwd1": 1.0,
+      "intersect": 2.0,
+      "shared": 2.0
+    },
+    "oracle_filter": {
+      "bwd1": 1.0,
+      "chain2": 2.0,
+      "chain3": 3.0,
+      "compare": 2.0,
+      "fwd1": 1.0,
+      "intersect": 3.755,
+      "shared": 12.24
     }
   },
   "model": "smollm135m",
@@ -1106,6 +1246,7 @@
   "train": {
     "best_epoch": 2,
     "best_train_probe_acc": 0.9722222222222222,
+    "best_train_probe_kinds": null,
     "epochs": 3,
     "gpu_name": "NVIDIA GeForce RTX 2050",
     "grad_accum_final": 4,
@@ -1113,6 +1254,7 @@
     "oom_events": [],
     "peak_vram_gb": 2.997,
     "precision": "bf16",
+    "stop_probe": null,
     "stop_reason": "target",
     "tokens_per_epoch": 256657,
     "train_time_s": 1108.1
