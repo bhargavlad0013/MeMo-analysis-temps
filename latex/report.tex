@@ -57,6 +57,11 @@ the direct, no-reasoner baseline. The error model predicts per-type oracle accur
 \num{maeall} points over \num{ncells} cells. All four pre-registered hypotheses survive their counter-criteria.
 Absolute accuracy on set questions is low in every condition, and we identify a confound that limits the
 conclusions: early stopping monitors forward facts only, so long backward lists and join cards are under-trained.
+\emph{Follow-up (kill test v2, Section~\ref{sec:followup}):} with early stopping on every card kind, \FB{} rises to
+\X{killtest2}{res@FB@intersect@oracle}\pct{} (intersect) and \X{killtest2}{res@FB@shared@oracle}\pct{} (shared),
+still above the best join result (\X{killtest2}{res@FJo@intersect@direct}\pct{} and
+\X{killtest2}{res@FJo@shared@direct}\pct); join cards win on the compositions they cover but cover only part of
+them. The H2 and H3 counter-criteria are met in v2; H2 is confounded by unequal training epochs.
 \end{abstract}
 
 \tableofcontents
@@ -470,7 +475,16 @@ question on average, and \res{FB}{shared}{oracle_filter}\pct{} of shared-value q
 \label{tab:em2v1}
 \end{table}
 On the v1 kill test, the v1 model's error is \num{maeiall} points over all types but \num{maeiallm} over
-multi-step types; v2 gives \num{maeiiall} and \num{maeiiallm}.}{\emph{Pending.}}
+multi-step types; v2 gives \num{maeiiall} and \num{maeiiallm}. v2 misses mostly on \FB{} shared questions
+(predicted \num{empii@FB@shared}\pct, observed \res{FB}{shared}{oracle}\pct): it treats list names as failing
+independently, but list errors are all-or-nothing (finding~5 of kill test v2; Table~\ref{tab:diagshared1}).
+\IfFileExists{generated/tables/killtest/diag_shared.tex}{%
+\begin{table}[H]
+\centering\small
+\input{generated/tables/killtest/diag_shared.tex}
+\caption{v1 kill test: error model v2 on shared questions vs.\ a post-hoc exact-rate variant.}
+\label{tab:diagshared1}
+\end{table}}{}}{\emph{Pending.}}
 
 \subsection{Kill test v2: every card kind trained}
 \IfFileExists{generated/tables/killtest2/summary.tex}{%
@@ -549,6 +563,13 @@ The evidence is still weak, for reasons that the next experiments must remove be
   (Table~\ref{tab:probesA}), and join cards are often not recalled under query phrasing even for the compositions
   they cover (Table~\ref{tab:covsplit}; a train-phrasing join probe does not exist yet). The comparison is therefore between under-trained backward cards and under-trained
   join cards; the result could change in either direction once both are trained to convergence.
+  \emph{Kill test v2 removes this:} every card kind reaches 95\% before stopping, and \FB{} still wins overall.
+  It introduces a new imbalance: conditions with fewer card kinds stop earlier (\F{} after
+  \X{killtest2}{epochs@F@0} epochs, the others after \X{killtest2}{epochsmin}--\X{killtest2}{epochsmax}).
+\item \textbf{Training vs.\ query phrasing.} After full training, backward lists are near-perfect with training
+  phrasing but well below that with query phrasing, and one query phrasing (``alma mater'') is mapped to the wrong
+  relation by longer-trained models (Table~\ref{tab:diagtpl2}). Part of every remaining error is phrasing
+  transfer, not missing knowledge.
 \item \textbf{Low absolute accuracy on set questions.} \FB{} wins on intersect and shared, but at
   \res{FB}{intersect}{oracle}\pct{} and \res{FB}{shared}{oracle}\pct. ``Better than joins'' is not yet ``good''.
 \item \textbf{Join coverage.} At matched budget the oracle join set covers only \cov{FJo}\pct{} of join-able test
@@ -569,7 +590,12 @@ The evidence is still weak, for reasons that the next experiments must remove be
 \item \textbf{Fix the training confound} (laptop, $\approx$2--4\,h per seed): early-stop on a probe that covers all
   card kinds a condition trains on (forward, backward and join cards, train phrasing), or train every condition
   for the same fixed number of epochs; re-run the kill test and check whether \FB{} still beats \FJo.
-  \emph{Started December 3 as kill test v2 (Section~\ref{sec:followup}); also covers the decoding-cap item below.}
+  \emph{Done December 3 as kill test v2 (Section~\ref{sec:followup}); it also covers the decoding-cap item below.}
+\item \textbf{Equal-epoch control} (laptop, $\approx$1\,h per seed): retrain \F{} for as many epochs as \FB{}
+  (fixed epochs, same seeds), to settle whether H2's counter-criterion reflects backward cards helping chains or
+  just \F{} stopping earlier.
+\item \textbf{Phrasing transfer}: the gap between training and query phrasing is now the largest error source;
+  test more A templates per fact, or report accuracy per query template (Table~\ref{tab:diagtpl2}).
 \item \textbf{More seeds} (3--5) for tighter ranges, and the \FBJ{} condition (backward plus joins).
 \item \textbf{Decoding cap ablation}: \texttt{max\_new\_tokens} large enough for the longest list, to separate memory
   failures from truncation in the 16+ bin.

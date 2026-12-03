@@ -97,3 +97,12 @@ These fill gaps the spec leaves open. Each is a config knob where that makes sen
     reported in a separate table; v1's table is unchanged.
 21. **Overnight queue order** F+B, F+J_oracle, F+J, F (seed 0), then seed 1, with a training deadline so the
     evaluation and report finish by morning; skipped runs are logged in `docs/experiment_timings.md`.
+22. **(2026-12-03, after kill test v2) Post-hoc diagnostics, reported as such.** Two read-only diagnostics were
+    added to `ixmem report` (`report/diagnostics.py`, tables `diag_shared` and `diag_templates`):
+    (a) error model v2's shared prediction next to a variant using the dev exact-set rate of the backward step,
+    because v2 badly under-predicted F+B shared (per-name recall ≈ exact-set rate on dev: list errors are
+    all-or-nothing, so recall^(n-1) collapses); (b) forward probe accuracy per query template, because one
+    `studied_at` phrasing fails with longer training. Error model v2 itself is not changed and its reported numbers
+    stand; the variant is labelled post hoc. H2's counter-criterion is met in v2 but confounded by unequal epochs
+    (F stops after 2 epochs, others 6–9); the planned control is equal-epoch training of F. `docs/hypotheses.md`
+    is not edited.
