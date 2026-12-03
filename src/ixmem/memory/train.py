@@ -172,7 +172,8 @@ def train_memory(
         )  # fmt: skip
 
     steps_per_epoch = math.ceil(len(plan_for(0)) / grad_accum)
-    total_steps = max(1, steps_per_epoch * tc.max_epochs)
+    max_epochs = tc.fixed_epochs or tc.max_epochs  # fixed_epochs: equal-epoch control, no early stopping
+    total_steps = max(1, steps_per_epoch * max_epochs)
     warmup = max(1, int(tc.warmup_frac * total_steps))
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=tc.lr, weight_decay=tc.weight_decay, fused=device.type == "cuda")
@@ -198,7 +199,7 @@ def train_memory(
     step, epoch, stop_reason, n_truncated = 0, 0, "max_epochs", 0
     t_start = time.time()
 
-    while epoch < tc.max_epochs:
+    while epoch < max_epochs:
         t0 = time.time()
         try:
             loss_sum, loss_n, tokens_seen = 0.0, 0, 0
@@ -275,10 +276,13 @@ def train_memory(
             "epoch %d loss %.4f probe %.3f %s (%.1fs)", epoch, rec["loss"], acc,
             {k: round(v, 3) for k, v in kind_acc.items()}, rec["epoch_time_s"],
         )  # fmt: skip
-        if acc > best["acc"] + 1e-9:
+        if acc > best["acc"] + 1e-9 or tc.fixed_epochs:  # fixed epochs: keep the last epoch
             best = {"acc": acc, "epoch": epoch, "state": trainable_state(model, DTYPES[tc.save_dtype])}
             best_kinds = kind_acc
         epoch += 1
+        if tc.fixed_epochs:
+            stop_reason = "fixed_epochs"
+            continue
         if reached:
             stop_reason = "target"
             break

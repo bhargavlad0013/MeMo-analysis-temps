@@ -1,0 +1,15 @@
+# v3 crossover on tiny (SPEC_v3_TMLR.md §6.1): join budget multiplier m = 4. F+J and F+J_oracle train on
+# F + 4 * dB of joins; F+B+J on F + backward + (4 - 1) * dB of uniform joins. Training rule as killtest2.
+name: v3_m4
+world: configs/world/tiny.yaml
+model: configs/model/smollm_135m.yaml
+conditions: [F+J_oracle, F+J, F+B+J]
+seeds: [0, 1]
+cards:
+  join_budget_multiplier: 4
+train:
+  stop_probe: all_kinds
+  max_epochs: 20
+  probe_max_new_tokens_list: 512
+eval:
+  max_new_tokens_list: 512

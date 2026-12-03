@@ -25,7 +25,9 @@ def tokenizer_slug(name: str) -> str:
 
 
 def cards_dir(resolved: ResolvedExp) -> Path:
-    return resolved.world.out_dir / "cards" / tokenizer_slug(resolved.model.tokenizer)
+    d = resolved.world.out_dir / "cards" / tokenizer_slug(resolved.model.tokenizer)
+    m = resolved.exp.cards.join_budget_multiplier
+    return d if m is None else d / f"m{m:g}"  # v3: one card set per budget multiplier
 
 
 def cards_path(resolved: ResolvedExp, condition: str, seed: int) -> Path:
@@ -70,7 +72,10 @@ def build_all(resolved: ResolvedExp, seed: int, conditions: list[str]) -> tuple[
     annotate_tokens(tok, bwd)
     b0 = total_tokens(fwd)
     b1 = b0 + total_tokens(bwd)
-    delta_j = int(round(cc.delta_j_fraction * (b1 - b0)))
+    m = cc.join_budget_multiplier
+    d_b = b1 - b0  # the index's extra cost over F
+    join_target = d_b if m is None else int(round(m * d_b))  # F+J and F+J_oracle join tokens
+    delta_j = int(round(cc.delta_j_fraction * d_b)) if m is None else int(round((m - 1) * d_b))
     tol = cc.budget_tolerance
     slack = tol / 4  # fill well inside the tolerance
 
@@ -84,7 +89,8 @@ def build_all(resolved: ResolvedExp, seed: int, conditions: list[str]) -> tuple[
 
     test_qs = read_jsonl(test_path)
     out: dict[str, list[dict]] = {}
-    info: dict[str, Any] = {"B0": b0, "B1": b1, "delta_j": delta_j, "tolerance": tol, "warnings": warnings}
+    info: dict[str, Any] = {"B0": b0, "B1": b1, "delta_j": delta_j, "tolerance": tol, "warnings": warnings,
+                            "join_budget_multiplier": m, "join_target": join_target}  # fmt: skip
     for cond in conditions:
         join_ids: set[str] = set()
         if cond == "F":
@@ -93,18 +99,18 @@ def build_all(resolved: ResolvedExp, seed: int, conditions: list[str]) -> tuple[
             cards, target = fwd + bwd, b1
         elif cond == "F+J":
             if cc.join_policy == "uniform":
-                chosen, jc = uniform_joins(b1 - b0)
+                chosen, jc = uniform_joins(join_target)
             else:  # join_policy=oracle turns F+J into a (labelled) oracle condition
-                chosen, jc = _oracle_joins(test_qs, pool, renderer, b1 - b0, slack, seed, uniform)
-            cards, target = fwd + jc, b1
+                chosen, jc = _oracle_joins(test_qs, pool, renderer, join_target, slack, seed, uniform)
+            cards, target = fwd + jc, b0 + join_target
             join_ids = {c.id for c in chosen}
         elif cond == "F+B+J":
-            chosen, jc = uniform_joins(delta_j)
+            chosen, jc = uniform_joins(delta_j) if delta_j > 0 else ([], [])
             cards, target = fwd + bwd + jc, b1 + delta_j
             join_ids = {c.id for c in chosen}
         elif cond == "F+J_oracle":
-            chosen, jc = _oracle_joins(test_qs, pool, renderer, b1 - b0, slack, seed, uniform)
-            cards, target = fwd + jc, b1
+            chosen, jc = _oracle_joins(test_qs, pool, renderer, join_target, slack, seed, uniform)
+            cards, target = fwd + jc, b0 + join_target
             join_ids = {c.id for c in chosen}
         else:
             raise ValueError(cond)

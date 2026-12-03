@@ -152,5 +152,36 @@ def latex(
         typer.echo(f"PDF: {lx.compile_pdf(Path('latex'), 'report', out_pdf)}")
 
 
+@app.command()
+def queue(
+    plan: Path = typer.Option(
+        ..., "--plan", exists=True, dir_okay=False, help="queue YAML (jobs in priority order)"
+    ),
+    until: str = typer.Option("09:00", help="HH:MM: a job starts only if its estimate ends before this time"),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="print jobs, estimates and cumulative time; run nothing"
+    ),
+    reference: str = typer.Option(
+        "results/runs/killtest2_*/metrics.json", help="runs used for time estimates"
+    ),
+) -> None:
+    """Run train+eval jobs in priority order until a deadline (resumable; timings logged)."""
+    from datetime import datetime, timedelta
+
+    from ixmem import queue as q
+
+    rows = q.plan_rows(q.load_plan(plan), q._reference(reference))
+    typer.echo(q.format_plan(rows))
+    if dry_run:
+        return
+    hh, mm = (int(x) for x in until.split(":"))
+    now = datetime.now()
+    deadline = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if deadline <= now:
+        deadline += timedelta(days=1)
+    q.run_queue(rows, deadline)
+    typer.echo("QUEUE DONE")
+
+
 if __name__ == "__main__":  # pragma: no cover
     app()

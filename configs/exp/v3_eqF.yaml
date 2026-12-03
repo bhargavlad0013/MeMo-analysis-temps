@@ -1,0 +1,14 @@
+# v3 A1 / H9 control (SPEC_v3_TMLR.md): F trained for exactly 6 epochs (F+B's epoch count in kill test v2),
+# no early stopping, last epoch kept. Otherwise identical to killtest2.yaml.
+name: v3_eqF
+world: configs/world/tiny.yaml
+model: configs/model/smollm_135m.yaml
+conditions: [F]
+seeds: [0, 1]
+train:
+  stop_probe: all_kinds
+  max_epochs: 20
+  fixed_epochs: 6
+  probe_max_new_tokens_list: 512
+eval:
+  max_new_tokens_list: 512

@@ -106,3 +106,14 @@ These fill gaps the spec leaves open. Each is a config knob where that makes sen
     stand; the variant is labelled post hoc. H2's counter-criterion is met in v2 but confounded by unequal epochs
     (F stops after 2 epochs, others 6–9); the planned control is equal-epoch training of F. `docs/hypotheses.md`
     is not edited.
+23. **(2026-12-04) v3 setup (SPEC_v3_TMLR.md).** Hypotheses H5–H10 frozen in `docs/hypotheses_v3.md` at commit
+    b9689cc, before any v3 run. New config fields (`cards.join_budget_multiplier`, `train.fixed_epochs`) are
+    hash-neutral at their defaults, so v1/v2 run ids are unchanged (tested); each multiplier gets its own card
+    folder (`cards/<tokenizer>/m<m>/`). The v2 runs are the m = 1 points.
+    **F+B_rich (spec §4.4, B1/B2, H8) is not built:** the spec defines it as backward cards "rendered with every
+    A template (same number of phrasings per item as forward cards)", but F+B already does exactly that
+    (4 statement + 4 QA A templates for both forward and backward cards, `cards/backward.py`). A rich condition
+    would need new backward phrasings, i.e. a new condition beyond the spec; left to the author (STATUS.md).
+    **Queue order:** strict priority, but when a job's estimate would pass the deadline it is skipped and later,
+    smaller jobs may still run (they cannot delay a higher-priority job, which would not fit anyway); skipped
+    jobs stay in the plan and run next night (resumable).

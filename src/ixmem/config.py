@@ -76,6 +76,10 @@ class CardsConfig(_Strict):
     delta_j_fraction: float = 1.0  # F+B+J gets B1 + delta_j_fraction * (B1 - B0) tokens
     # A templates per join composition and form (None = all, same exposure as forward). See decisions.md
     join_templates_per_form: int | None = 1
+    # v3: join tokens = m * dB (dB = backward-card tokens). F+J and F+J_oracle get m * dB of joins; F+B+J
+    # gets full backward cards plus (m - 1) * dB of uniform joins, so all three have the same total at m.
+    # None = the v1/v2 rule (F+J: dB, F+B+J: delta_j_fraction * dB).
+    join_budget_multiplier: float | None = None
 
 
 # ---------------------------------------------------------------- model
@@ -117,6 +121,7 @@ class TrainConfig(_Strict):
     probe_batch_size: int = 64
     device: Literal["auto", "cpu", "cuda"] = "auto"
     save_dtype: Literal["fp32", "fp16", "bf16"] = "fp16"
+    fixed_epochs: int | None = None  # train exactly N epochs, no early stopping, last epoch kept (controls)
     sort_window: int = 512  # cards sorted by length inside windows of this size, then batches shuffled
     min_micro_batch: int = 1
     # early-stopping probe: "forward" = train-phrasing forward facts only (kill test v1);
@@ -203,6 +208,9 @@ class ResolvedExp(BaseModel):
     def hash_payload(self) -> dict[str, Any]:
         """Everything that changes a run's outputs, except the seed and condition (in the run id)."""
         exp = self.exp.model_dump(mode="json", exclude={"seeds", "conditions", "results_dir"})
+        for key, default in HASH_NEUTRAL_CARDS_DEFAULTS.items():
+            if exp["cards"].get(key) == default:
+                exp["cards"].pop(key, None)
         model = self.model.model_dump(mode="json")
         # Fields added after runs existed stay out of the hash at their default (old run ids stay valid).
         for key, default in HASH_NEUTRAL_TRAIN_DEFAULTS.items():
@@ -211,10 +219,12 @@ class ResolvedExp(BaseModel):
         return {"exp": exp, "world": self.world.model_dump(mode="json"), "model": model}
 
 
+HASH_NEUTRAL_CARDS_DEFAULTS: dict[str, Any] = {"join_budget_multiplier": None}
 HASH_NEUTRAL_TRAIN_DEFAULTS: dict[str, Any] = {
     "stop_probe": "forward",
     "probe_n_per_kind": 192,
     "probe_max_new_tokens_list": 96,
+    "fixed_epochs": None,
 }
 
 

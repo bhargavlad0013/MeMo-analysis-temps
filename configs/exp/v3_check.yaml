@@ -1,0 +1,14 @@
+# v3 pre-night smoke check: every new code path (multiplier, F+B+J at m, fixed epochs) on the smoke world, CPU-size model.
+name: v3_check
+world: configs/world/smoke.yaml
+model: configs/model/gpt2_scratch.yaml
+conditions: [F+J_oracle, F+J, F+B+J]
+seeds: [0]
+cards:
+  join_budget_multiplier: 2
+train:
+  stop_probe: all_kinds
+  fixed_epochs: 2
+eval:
+  probe_n_per_relation: 30
+results_dir: results/checks

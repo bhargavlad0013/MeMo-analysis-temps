@@ -1,0 +1,14 @@
+# v3 world-size series (SPEC_v3_TMLR.md §6.3, C1): smoke world, SmolLM2-135M, multiplier m = 4.
+name: v3_smoke_m4
+world: configs/world/smoke.yaml
+model: configs/model/smollm_135m.yaml
+conditions: [F+J]
+seeds: [0]
+cards:
+  join_budget_multiplier: 4
+train:
+  stop_probe: all_kinds
+  max_epochs: 20
+  probe_max_new_tokens_list: 512
+eval:
+  max_new_tokens_list: 512
