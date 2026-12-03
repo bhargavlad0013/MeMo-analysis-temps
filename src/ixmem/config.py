@@ -119,6 +119,11 @@ class TrainConfig(_Strict):
     save_dtype: Literal["fp32", "fp16", "bf16"] = "fp16"
     sort_window: int = 512  # cards sorted by length inside windows of this size, then batches shuffled
     min_micro_batch: int = 1
+    # early-stopping probe: "forward" = train-phrasing forward facts only (kill test v1);
+    # "all_kinds" = every card kind the condition trains on (forward, backward, join), each must reach target
+    stop_probe: Literal["forward", "all_kinds"] = "forward"
+    probe_n_per_kind: int = 192
+    probe_max_new_tokens_list: int = 96
 
 
 class ModelConfig(_Strict):
@@ -153,7 +158,9 @@ class LLMReasonerConfig(_Strict):
 
 
 class EvalConfig(_Strict):
-    reasoners: list[Literal["oracle", "direct", "llm"]] = Field(default_factory=lambda: ["oracle", "direct"])
+    reasoners: list[Literal["oracle", "direct", "oracle_filter", "llm"]] = Field(
+        default_factory=lambda: ["oracle", "direct"]
+    )
     max_turns: list[int] = Field(default_factory=lambda: [1, 2, 3, 4])
     max_new_tokens_single: int = 16
     max_new_tokens_list: int = 96
@@ -196,11 +203,19 @@ class ResolvedExp(BaseModel):
     def hash_payload(self) -> dict[str, Any]:
         """Everything that changes a run's outputs, except the seed and condition (in the run id)."""
         exp = self.exp.model_dump(mode="json", exclude={"seeds", "conditions", "results_dir"})
-        return {
-            "exp": exp,
-            "world": self.world.model_dump(mode="json"),
-            "model": self.model.model_dump(mode="json"),
-        }
+        model = self.model.model_dump(mode="json")
+        # Fields added after runs existed stay out of the hash at their default (old run ids stay valid).
+        for key, default in HASH_NEUTRAL_TRAIN_DEFAULTS.items():
+            if model["train"].get(key) == default:
+                model["train"].pop(key, None)
+        return {"exp": exp, "world": self.world.model_dump(mode="json"), "model": model}
+
+
+HASH_NEUTRAL_TRAIN_DEFAULTS: dict[str, Any] = {
+    "stop_probe": "forward",
+    "probe_n_per_kind": 192,
+    "probe_max_new_tokens_list": 96,
+}
 
 
 # ---------------------------------------------------------------- loading

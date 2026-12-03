@@ -73,27 +73,32 @@ def _p(x: float) -> str:
     return f"{100 * x:.1f}"
 
 
-def build_macros(runs: list[dict]) -> str:
-    """Accessor macros + one \\csname definition per number used in the report."""
+def build_defs(runs: list[dict], prefix: str = "") -> list[str]:
+    """One csname definition per number; names get an `<exp>:` prefix except for the v1 kill test."""
+
     defs: list[str] = []
+
+    def d(name: str, value: str) -> str:
+        return _def(prefix + name, value)
+
     conds = sorted({m["condition"] for m in runs}, key=lambda c: list(COND_KEY).index(c))
     for c in conds:
         k, ms = COND_KEY[c], [m for m in runs if m["condition"] == c]
         for t in QUESTION_TYPES:
-            for r in ("oracle", "direct"):
-                for T in ("1", "2", "3", "4"):
+            for r in ("oracle", "direct", "oracle_filter"):
+                for T in ("1", "2", "3", "4", "1000"):
                     vals = [
                         m["accuracy"][t][r][T]["acc"]
                         for m in ms
                         if t in m["accuracy"] and T in m["accuracy"][t].get(r, {})
                     ]
                     if vals:
-                        sfx = "" if T == "4" else f"@T{T}"
-                        defs += [_def(f"res@{k}@{t}@{r}{sfx}", _p(mean(vals))),
-                                 _def(f"resmin@{k}@{t}@{r}{sfx}", _p(min(vals))),
-                                 _def(f"resmax@{k}@{t}@{r}{sfx}", _p(max(vals)))]  # fmt: skip
+                        sfx = "" if T in ("4", "1000") else f"@T{T}"
+                        defs += [d(f"res@{k}@{t}@{r}{sfx}", _p(mean(vals))),
+                                 d(f"resmin@{k}@{t}@{r}{sfx}", _p(min(vals))),
+                                 d(f"resmax@{k}@{t}@{r}{sfx}", _p(max(vals)))]  # fmt: skip
         for side in ("A", "B"):
-            defs.append(_def(f"pf@{k}@{side}", _p(mean(m["probes"][side]["forward"]["overall"] for m in ms))))
+            defs.append(d(f"pf@{k}@{side}", _p(mean(m["probes"][side]["forward"]["overall"] for m in ms))))
             for b in bin_labels():
                 vals = [
                     m["probes"][side]["backward"]["by_bin"][b]["exact"]
@@ -101,25 +106,50 @@ def build_macros(runs: list[dict]) -> str:
                     if b in m["probes"][side]["backward"]["by_bin"]
                 ]
                 if vals:
-                    defs.append(_def(f"pi@{k}@{side}@{b}", _p(mean(vals))))
+                    defs.append(d(f"pi@{k}@{side}@{b}", _p(mean(vals))))
             for m in ms:
                 for rel, v in m["probes"][side]["forward"]["by_relation"].items():
-                    defs.append(_def(f"pfrel@{k}@{m['seed']}@{side}@{rel}", _p(v["acc"])))
-        defs.append(_def(f"cov@{k}", _p(mean(m["coverage"]["joinable"] for m in ms))))
+                    defs.append(d(f"pfrel@{k}@{m['seed']}@{side}@{rel}", _p(v["acc"])))
+        defs.append(d(f"cov@{k}", _p(mean(m["coverage"]["joinable"] for m in ms))))
         for m in ms:
-            defs.append(_def(f"cov@{k}@{m['seed']}", _p(m["coverage"]["joinable"])))
-            defs.append(_def(f"epochs@{k}@{m['seed']}", str(m["train"]["epochs"])))
-        defs.append(_def(f"tok@{k}", f"{ms[0]['budget']['tokens']:,}".replace(",", "{,}")))
+            defs.append(d(f"cov@{k}@{m['seed']}", _p(m["coverage"]["joinable"])))
+            defs.append(d(f"epochs@{k}@{m['seed']}", str(m["train"]["epochs"])))
+        defs.append(d(f"tok@{k}", f"{ms[0]['budget']['tokens']:,}".replace(",", "{,}")))
         em = [m for m in ms if m.get("error_model")]
         if em:
-            defs.append(_def(f"mae@{k}", _p(mean(m["error_model"]["mean_abs_error"] for m in em))))
+            defs.append(d(f"mae@{k}", _p(mean(m["error_model"]["mean_abs_error"] for m in em))))
             for t in em[0]["error_model"]["by_type"]:
                 defs.append(
-                    _def(f"emp@{k}@{t}", _p(mean(m["error_model"]["by_type"][t]["predicted"] for m in em)))
+                    d(f"emp@{k}@{t}", _p(mean(m["error_model"]["by_type"][t]["predicted"] for m in em)))
                 )
                 defs.append(
-                    _def(f"emo@{k}@{t}", _p(mean(m["error_model"]["by_type"][t]["observed"] for m in em)))
+                    d(f"emo@{k}@{t}", _p(mean(m["error_model"]["by_type"][t]["observed"] for m in em)))
                 )
+        for m_r in ("oracle", "direct", "oracle_filter"):
+            for t in QUESTION_TYPES:
+                calls = [
+                    m["mean_memory_calls"][m_r][t]
+                    for m in ms
+                    if t in m.get("mean_memory_calls", {}).get(m_r, {})
+                ]
+                if calls:
+                    defs.append(d(f"calls@{k}@{m_r}@{t}", f"{mean(calls):.1f}"))
+        e2 = [m for m in ms if m.get("error_model_v2")]
+        if e2:
+            defs.append(d(f"maeii@{k}", _p(mean(m["error_model_v2"]["mean_abs_error"] for m in e2))))
+            defs.append(
+                d(f"maeiim@{k}", _p(mean(m["error_model_v2"]["mean_abs_error_multistep"] for m in e2)))
+            )
+            defs.append(d(f"maeim@{k}", _p(mean(m["error_model"]["mean_abs_error_multistep"] for m in e2))))
+            for t in e2[0]["error_model_v2"]["by_type"]:
+                defs.append(
+                    d(f"empii@{k}@{t}", _p(mean(m["error_model_v2"]["by_type"][t]["predicted"] for m in e2)))
+                )
+        kinds = [m["train"].get("best_train_probe_kinds") or {} for m in ms]
+        for kind in ("forward", "backward", "join"):
+            vals = [x[kind] for x in kinds if kind in x]
+            if vals:
+                defs.append(d(f"kind@{k}@{kind}", _p(mean(vals))))
         attr: dict[str, int] = defaultdict(int)
         for m in ms:
             a = m["failure_attribution"].get("4", {})
@@ -127,31 +157,31 @@ def build_macros(runs: list[dict]) -> str:
             for lab, n in a.get("labels", {}).items():
                 attr[lab] += n
         for lab, n in attr.items():
-            defs.append(_def(f"attr@{k}@{lab.replace('_', '')}", str(n)))
+            defs.append(d(f"attr@{k}@{lab.replace('_', '')}", str(n)))
     b0 = runs[0]["budget"]["B0"]
     b1 = runs[0]["budget"]["B1"]
     train = [m["train"]["train_time_s"] for m in runs]
     evals = [m["eval"]["time_s"] for m in runs]
     defs += [
-        _def("Bzero", f"{b0:,}".replace(",", "{,}")), _def("Bone", f"{b1:,}".replace(",", "{,}")),
-        _def("BJ", f"{b1 - b0:,}".replace(",", "{,}")), _def("Bratio", f"{100 * (b1 - b0) / b0:.0f}"),
-        _def("nruns", str(len(runs))), _def("nseeds", str(len({m['seed'] for m in runs}))),
-        _def("trainmin", f"{min(train) / 60:.1f}"), _def("trainmax", f"{max(train) / 60:.1f}"),
-        _def("traintotal", f"{sum(train) / 3600:.1f}"), _def("evalmax", f"{max(evals):.0f}"),
-        _def("vrammax", f"{max(m['train']['peak_vram_gb'] or 0 for m in runs):.2f}"),
-        _def("vrammin", f"{min(m['train']['peak_vram_gb'] or 0 for m in runs):.2f}"),
-        _def("gpu", tex_escape(runs[0]["train"].get("gpu_name") or "CPU")),
-        _def("ntest", str(runs[0]["n_test_questions"])),
+        d("Bzero", f"{b0:,}".replace(",", "{,}")), d("Bone", f"{b1:,}".replace(",", "{,}")),
+        d("BJ", f"{b1 - b0:,}".replace(",", "{,}")), d("Bratio", f"{100 * (b1 - b0) / b0:.0f}"),
+        d("nruns", str(len(runs))), d("nseeds", str(len({m['seed'] for m in runs}))),
+        d("trainmin", f"{min(train) / 60:.1f}"), d("trainmax", f"{max(train) / 60:.1f}"),
+        d("traintotal", f"{sum(train) / 3600:.1f}"), d("evalmax", f"{max(evals):.0f}"),
+        d("vrammax", f"{max(m['train']['peak_vram_gb'] or 0 for m in runs):.2f}"),
+        d("vrammin", f"{min(m['train']['peak_vram_gb'] or 0 for m in runs):.2f}"),
+        d("gpu", tex_escape(runs[0]["train"].get("gpu_name") or "CPU")),
+        d("ntest", str(runs[0]["n_test_questions"])),
     ]  # fmt: skip
     h = check_hypotheses(runs)
     if "H4" in h:
-        defs += [_def("maeall", _p(h["H4"]["mae"])), _def("ncells", str(len(h["H4"]["cells"]))),
-                 _def("ncellsover", str(len(h["H4"]["cells_over_10"])))]  # fmt: skip
+        defs += [d("maeall", _p(h["H4"]["mae"])), d("ncells", str(len(h["H4"]["cells"]))),
+                 d("ncellsover", str(len(h["H4"]["cells_over_10"])))]  # fmt: skip
     if "H3" in h:
-        defs.append(_def("spearman", f"{h['H3']['spearman']:.2f}"))
+        defs.append(d("spearman", f"{h['H3']['spearman']:.2f}"))
     for name in ("H1", "H2", "H3", "H4"):
         if name in h:
-            defs.append(_def(f"counter@{name}", "yes" if h[name]["counter_met"] else "no"))
+            defs.append(d(f"counter@{name}", "yes" if h[name]["counter_met"] else "no"))
     split = coverage_split(runs)
     if split:
         for c, by_t in split.items():
@@ -160,7 +190,23 @@ def build_macros(runs: list[dict]) -> str:
                     for part in ("covered", "uncovered"):
                         cell = by_t.get(t, {}).get(r, {}).get(part)
                         if cell and cell[1]:
-                            defs.append(_def(f"cs@{COND_KEY[c]}@{t}@{r}@{part}", _p(cell[0] / cell[1])))
+                            defs.append(d(f"cs@{COND_KEY[c]}@{t}@{r}@{part}", _p(cell[0] / cell[1])))
+    e2all = [m for m in runs if m.get("error_model_v2")]
+    if e2all:
+        defs += [d("maeiiall", _p(mean(m["error_model_v2"]["mean_abs_error"] for m in e2all))),
+                 d("maeiiallm", _p(mean(m["error_model_v2"]["mean_abs_error_multistep"] for m in e2all))),
+                 d("maeiallm", _p(mean(m["error_model"]["mean_abs_error_multistep"] for m in e2all))),
+                 d("maeiall", _p(mean(m["error_model"]["mean_abs_error"] for m in e2all)))]  # fmt: skip
+    epochs = [m["train"]["epochs"] for m in runs]
+    defs += [d("epochsmin", str(min(epochs))), d("epochsmax", str(max(epochs)))]
+    return defs
+
+
+def build_macros(groups: dict[str, list[dict]]) -> str:
+    """Accessors + definitions for every experiment (v1 kill test unprefixed, others `<exp>:`)."""
+    defs: list[str] = []
+    for exp, runs in sorted(groups.items()):
+        defs += build_defs(runs, "" if exp == "killtest" else f"{exp}:")
     accessors = r"""% generated by `ixmem latex` from results/runs/*/metrics.json -- do not edit by hand
 \newcommand{\getnum}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\textbf{??}\fi}
 \newcommand{\res}[3]{\getnum{res@#1@#2@#3}}            % mean accuracy (%), T=4: cond, type, reasoner
@@ -181,28 +227,40 @@ def build_macros(runs: list[dict]) -> str:
 \newcommand{\cs}[4]{\getnum{cs@#1@#2@#3@#4}}           % coverage split: cond, type, reasoner, covered/uncovered
 \newcommand{\counterof}[1]{\getnum{counter@#1}}
 \newcommand{\num}[1]{\getnum{#1}}
+\newcommand{\X}[2]{\getnum{#1:#2}}  % number of another experiment
 """
     return accessors + "\n".join(defs) + "\n"
 
 
-def write_latex_inputs(
-    runs_dir: Path, results_dir: Path, latex_dir: Path, paper_dir: Path, exp: str
-) -> list[Path]:
-    runs = by_exp(load_runs(runs_dir)).get(exp, [])
-    if not runs:
-        raise FileNotFoundError(f"no runs for exp {exp!r} in {runs_dir}")
-    gen = latex_dir / "generated"
-    (gen / "tables").mkdir(parents=True, exist_ok=True)
-    (latex_dir / "figures").mkdir(parents=True, exist_ok=True)
+def write_latex_inputs(runs_dir: Path, results_dir: Path, latex_dir: Path, paper_dir: Path) -> list[Path]:
+    """Regenerate latex/generated/ and latex/figures/ for every experiment that has runs."""
+    groups = by_exp(load_runs(runs_dir))
+    if not groups:
+        raise FileNotFoundError(f"no runs in {runs_dir}")
+    gen, figs = latex_dir / "generated", latex_dir / "figures"
+    for folder in (gen, figs):  # generated content only: rebuilt from scratch every time
+        if folder.exists():
+            shutil.rmtree(folder)
+    gen.mkdir(parents=True)
     written = [gen / "macros.tex"]
-    (gen / "macros.tex").write_text(build_macros(runs), encoding="utf-8")
-    for md in sorted((results_dir / "tables" / exp).glob("*.md")):
-        p = gen / "tables" / f"{md.stem}.tex"
-        p.write_text(md_table_to_latex(md.read_text(encoding="utf-8")), encoding="utf-8")
-        written.append(p)
-    for png in sorted((results_dir / "figures" / exp).glob("*.png")):
-        shutil.copy2(png, latex_dir / "figures" / png.name)
-        written.append(latex_dir / "figures" / png.name)
+    (gen / "macros.tex").write_text(build_macros(groups), encoding="utf-8")
+    for exp in groups:
+        (gen / "tables" / exp).mkdir(parents=True, exist_ok=True)
+        (figs / exp).mkdir(parents=True, exist_ok=True)
+        for md in sorted((results_dir / "tables" / exp).glob("*.md")):
+            p = gen / "tables" / exp / f"{md.stem}.tex"
+            p.write_text(md_table_to_latex(md.read_text(encoding="utf-8")), encoding="utf-8")
+            written.append(p)
+        for png in sorted((results_dir / "figures" / exp).glob("*.png")):
+            shutil.copy2(png, figs / exp / png.name)
+            written.append(figs / exp / png.name)
+    timings = Path("docs/experiment_timings.md")
+    if timings.is_file():
+        rows = [ln for ln in timings.read_text(encoding="utf-8").splitlines() if ln.startswith("|")]
+        if len(rows) > 2:
+            (gen / "tables" / "experiment_timings.tex").write_text(
+                md_table_to_latex("\n".join(rows)), encoding="utf-8"
+            )
     shutil.copy2(paper_dir / "refs.bib", latex_dir / "refs.bib")
     written.append(latex_dir / "refs.bib")
     return written

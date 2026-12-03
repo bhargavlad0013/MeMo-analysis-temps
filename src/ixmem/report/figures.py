@@ -14,7 +14,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from ixmem.report import tables  # noqa: E402
+from ixmem.report import diagnostics, tables  # noqa: E402
 from ixmem.report.analysis import coverage_split, coverage_split_table  # noqa: E402
 from ixmem.report.collect import (  # noqa: E402
     SUMMARY_FIELDS,
@@ -204,6 +204,15 @@ def make_report(runs_dir: Path, out_dir: Path) -> list[Path]:
             "error_model": tables.error_model_table(exp_runs),
             "attribution": tables.attribution_table(exp_runs),
         }
+        tabs["timings"] = tables.timing_table(exp_runs)
+        for name, md in (
+            ("filter", tables.filter_table(exp_runs)),
+            ("error_model_v2", tables.error_model_v2_table(exp_runs)),
+            ("diag_templates", diagnostics.template_split_table(exp_runs)),
+            ("diag_shared", diagnostics.shared_calibration_table(exp_runs)),
+        ):
+            if md:
+                tabs[name] = md
         split = coverage_split(exp_runs)
         if split is not None:
             tabs["coverage_split"] = coverage_split_table(split, conditions_present(exp_runs))

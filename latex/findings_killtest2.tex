@@ -1,0 +1,84 @@
+% Prose interpretation of kill test v2, written after the runs (numbers only via macros).
+All \X{killtest2}{nruns} runs (4 conditions $\times$ 2 seeds) finished overnight, \X{killtest2}{traintotal}\,h of
+training in total. Every run stopped because \emph{all} its card kinds reached 95\% on the train-phrasing probe,
+not because of the plateau rule or the cap: \F{} after \X{killtest2}{epochs@F@0} epochs, \FB{} after
+\X{killtest2}{epochs@FB@0}, \FJ{} after \X{killtest2}{epochs@FJ@0} and \X{killtest2}{epochs@FJ@1}, \FJo{} after
+\X{killtest2}{epochs@FJo@0} and \X{killtest2}{epochs@FJo@1} (seed~0 and seed~1). Under training phrasing \FB{} now
+recalls complete backward lists in every length bin (16+ bin: \X{killtest2}{pi@FB@A@16+}\pct, v1:
+\pib{FB}{A}{16+}\pct). No list answer of the gold or filter plan on a set question was cut by the 512-token
+limit; the limit was hit only by runaway generations, almost all from the direct reasoner (wrong regardless),
+and by a few oracle chain answers that were still scored correct.
+
+\begin{enumerate}
+\item \textbf{Training the backward cards fully roughly quadruples set-question accuracy for \FB.} With the gold
+  plan, \FB{} answers \X{killtest2}{res@FB@intersect@oracle}\pct{} of intersection questions (v1:
+  \res{FB}{intersect}{oracle}\pct) and \X{killtest2}{res@FB@shared@oracle}\pct{} of shared-value questions (v1:
+  \res{FB}{shared}{oracle}\pct). The v1 numbers were mostly an under-training artefact, as the review suspected.
+\item \textbf{\FB{} still beats budget-matched joins overall, but by less.} The best join result is the direct
+  reasoner on \FJo: \X{killtest2}{res@FJo@intersect@direct}\pct{} (intersect) and
+  \X{killtest2}{res@FJo@shared@direct}\pct{} (shared); \FJ{} reaches \X{killtest2}{res@FJ@intersect@direct}\pct{}
+  and \X{killtest2}{res@FJ@shared@direct}\pct. The H1 counter-criterion is still not met.
+\item \textbf{Where a join card exists, joins now win per question.} On compositions the join set covers, the direct
+  reasoner on \FJo{} answers \X{killtest2}{cs@FJo@intersect@direct@covered}\pct{} (intersect) and
+  \X{killtest2}{cs@FJo@shared@direct@covered}\pct{} (shared), above \FB's overall rate; on uncovered compositions it
+  answers \X{killtest2}{cs@FJo@intersect@direct@uncovered}\pct{} and \X{killtest2}{cs@FJo@shared@direct@uncovered}\pct.
+  \FB's advantage therefore comes from coverage: at a matched budget, join cards cover only part of the
+  compositions (Table~\ref{tab:budget}), while forward and backward cards cover every composition. This is the
+  index-vs-join trade-off the project is about, now measured with both sides trained.
+\item \textbf{Filter plans add little once lists are learned.} \FB{} with the filter plan answers
+  \X{killtest2}{res@FB@intersect@oracle_filter}\pct{} (intersect) and \X{killtest2}{res@FB@shared@oracle_filter}\pct{}
+  (shared), close to the gold plan, at \X{killtest2}{calls@FB@oracle_filter@intersect} and
+  \X{killtest2}{calls@FB@oracle_filter@shared} memory calls per question. On the v1 checkpoints the filter plan
+  helped more (Table~\ref{tab:filter1}). The reason is in the next point: list errors are all-or-nothing.
+\item \textbf{Backward-list errors are all-or-nothing, and this breaks error model v2 on shared questions.} On dev
+  traces, per-name recall of a backward step is almost equal to its exact-set rate: a wrong list usually misses
+  most names (or names the wrong kind of entity), not one name. v2 assumes names fail independently
+  (recall$^{n-1}$), which collapses on long lists: it predicts \X{killtest2}{empii@FB@shared}\pct{} for \FB{}
+  shared against \X{killtest2}{res@FB@shared@oracle}\pct{} observed. Replacing that term by the dev exact-set rate
+  (Table~\ref{tab:diagshared2}; post hoc, a diagnosis rather than a new pre-registered model) removes most of the
+  gap. As a result, v2's error is \X{killtest2}{maeii@FB} points for \FB{} versus \X{killtest2}{mae@FB} for the
+  probe-based v1 model. The review's point that per-name recall is the right quantity for intersections only
+  holds when name errors are independent, which they are not here.
+\item \textbf{H2's counter-criterion is met, but the new stopping rule confounds it.} With the oracle reasoner,
+  \F{} answers \X{killtest2}{res@F@chain2@oracle}\pct{} (chain2) and \X{killtest2}{res@F@chain3@oracle}\pct{}
+  (chain3), against \X{killtest2}{res@FB@chain2@oracle}\pct{} and \X{killtest2}{res@FB@chain3@oracle}\pct{} for
+  \FB{}, so $|\F - \FB| > 5$ points. But \F{} has only forward cards, reaches 95\% after
+  \X{killtest2}{epochs@F@0} epochs and stops, while \FB{} trains for \X{killtest2}{epochs@FB@0}; forward recall
+  under training phrasing is \X{killtest2}{pf@F@A}\pct{} for \F{} against \X{killtest2}{pf@FB@A}\pct{} for \FB.
+  Equal-epoch training is needed before this counts against H2 (Section~\ref{sec:next}). We record it as met, as
+  the pre-registration requires.
+\item \textbf{H3's counter-criterion is met: list length no longer matters.} With query phrasing, \FB's
+  exact-set backward accuracy is \X{killtest2}{pi@FB@B@1}\pct{} for single-name lists and
+  \X{killtest2}{pi@FB@B@16+}\pct{} for lists of 16 or more, with no downward trend. The v1 decline with length
+  came from under-training and the 96-token cap, not from list length itself. What remains is a phrasing gap: the
+  same lists are recalled almost perfectly with training phrasing.
+\item \textbf{One query phrasing breaks with longer training.} Table~\ref{tab:diagtpl2} shows that ``What is the
+  alma mater of X?'' fails for \texttt{studied\_at} in the conditions that train longest, mostly by naming a
+  \emph{person} (for \FJ, every wrong answer); the other phrasing of the same relation is near 100\%. This lowers
+  forward recall of \texttt{studied\_at} to \X{killtest2}{pfrel@FJ@0@B@studied_at}\pct{} for \FJ{}. The forward
+  recall drop the review noticed (\texttt{mentor} in v1 \FJ{} seed~1, \pfrel{FJ}{1}{B}{mentor}\pct) is gone in v2
+  (\X{killtest2}{pfrel@FJ@1@B@mentor}\pct); both are cases of one query phrasing being mapped to the wrong
+  relation, which more training can cause as well as cure.
+\item \textbf{Unexplained seed variance.} \FJo{} shared questions with the gold plan range from
+  \X{killtest2}{resmin@FJo@shared@oracle}\pct{} to \X{killtest2}{resmax@FJo@shared@oracle}\pct{} across seeds. The
+  coverage split shows no covered/uncovered difference for the gold plan, so this is not the join cards answering
+  covered questions; it has not been investigated further.
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\IfFileExists{generated/tables/killtest2/diag_shared.tex}{\input{generated/tables/killtest2/diag_shared.tex}}{}
+\caption{Kill test v2: error model v2 on shared questions vs.\ a post-hoc exact-rate variant.}
+\label{tab:diagshared2}
+\end{table}
+\begin{table}[H]
+\centering\small
+\IfFileExists{generated/tables/killtest2/diag_templates.tex}{\input{generated/tables/killtest2/diag_templates.tex}}{}
+\caption{Kill test v2: forward probe by query phrasing (only phrasings below 80\% somewhere).}
+\label{tab:diagtpl2}
+\end{table}
+
+\textbf{Bottom line.} With every card kind trained, the main result holds and is stronger in absolute terms:
+forward+backward cards answer about half of the set questions at a matched budget, joins answer far fewer overall
+but more on the compositions they cover. Two things limit the conclusion: unequal epochs across conditions (which
+also drives the H2 result), and the remaining gap between training and query phrasing.

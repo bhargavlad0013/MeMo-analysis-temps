@@ -140,14 +140,13 @@ def paper(
 
 @app.command()
 def latex(
-    exp: str = typer.Option("killtest", help="experiment whose runs feed the report"),
     compile_pdf: bool = typer.Option(True, "--compile/--no-compile", help="build the PDF with latexmk"),
     out_pdf: Path = typer.Option(Path("index_not_join_report.pdf"), help="copy of the PDF for easy access"),
 ) -> None:
     """Regenerate latex/generated/* from results (macros, tables, figures, refs) and build the PDF."""
     from ixmem.report import latex as lx
 
-    paths = lx.write_latex_inputs(Path("results/runs"), Path("results"), Path("latex"), Path("paper"), exp)
+    paths = lx.write_latex_inputs(Path("results/runs"), Path("results"), Path("latex"), Path("paper"))
     typer.echo(f"{len(paths)} LaTeX inputs written")
     if compile_pdf:
         typer.echo(f"PDF: {lx.compile_pdf(Path('latex'), 'report', out_pdf)}")

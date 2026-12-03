@@ -1,0 +1,146 @@
+{
+  "condition": "F+J",
+  "config": {
+    "exp": {
+      "cards": {
+        "budget_tolerance": 0.02,
+        "delta_j_fraction": 1.0,
+        "forms": [
+          "statement",
+          "qa"
+        ],
+        "join_kinds": [
+          "chain2",
+          "chain3",
+          "intersect",
+          "shared"
+        ],
+        "join_policy": "uniform",
+        "join_templates_per_form": 1,
+        "max_list_len": 40
+      },
+      "eval": {
+        "attribution_turns": 4,
+        "batch_size": 64,
+        "listlen_bins": [
+          1,
+          2,
+          4,
+          8,
+          16
+        ],
+        "llm": {
+          "api_key_env": "ANTHROPIC_API_KEY",
+          "max_tokens": 512,
+          "model": "claude-sonnet-5-5",
+          "provider": "anthropic",
+          "temperature": 0.0
+        },
+        "max_new_tokens_list": 512,
+        "max_new_tokens_single": 16,
+        "max_turns": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "probe_n_per_relation": 100,
+        "reasoners": [
+          "oracle",
+          "direct"
+        ]
+      },
+      "model": "configs/model/smollm_135m.yaml",
+      "name": "killtest2",
+      "train": {
+        "max_epochs": 20,
+        "probe_max_new_tokens_list": 512,
+        "stop_probe": "all_kinds"
+      },
+      "world": "configs/world/tiny.yaml"
+    },
+    "model": {
+      "hf_id": "HuggingFaceTB/SmolLM2-135M",
+      "kind": "hf",
+      "lora": null,
+      "name": "smollm135m",
+      "scratch": null,
+      "tokenizer": "HuggingFaceTB/SmolLM2-135M",
+      "train": {
+        "device": "auto",
+        "early_stop_target": 0.95,
+        "grad_accum": 4,
+        "gradient_checkpointing": true,
+        "loss_on_statement_all": true,
+        "lr": 0.0003,
+        "max_epochs": 20,
+        "max_grad_norm": 1.0,
+        "max_seq_len": 1024,
+        "micro_batch": 16,
+        "min_micro_batch": 1,
+        "plateau_min_delta": 0.005,
+        "plateau_patience": 5,
+        "precision": "auto",
+        "probe_batch_size": 64,
+        "probe_max_new_tokens_list": 512,
+        "probe_n_facts": 256,
+        "save_dtype": "fp16",
+        "seq_len": 96,
+        "sort_window": 512,
+        "stop_probe": "all_kinds",
+        "warmup_frac": 0.03,
+        "weight_decay": 0.01
+      }
+    },
+    "world": {
+      "birth_year_range": [
+        1950,
+        2005
+      ],
+      "counts": {
+        "city": 40,
+        "company": 30,
+        "country": 8,
+        "instrument": 12,
+        "person": 300,
+        "university": 15
+      },
+      "data_dir": "data",
+      "founded_year_range": [
+        1850,
+        2020
+      ],
+      "name": "tiny",
+      "names": {
+        "max_attempts": 200000,
+        "max_tokens": 3,
+        "min_tokens": 2,
+        "syllables_max": 3,
+        "syllables_min": 1,
+        "tokenizer": "HuggingFaceTB/SmolLM2-135M"
+      },
+      "questions": {
+        "compare_relation": "birth_year",
+        "intersect_preferred_max": 3,
+        "n_dev_per_type": 50,
+        "n_test_per_type": 200,
+        "types": [
+          "fwd1",
+          "bwd1",
+          "chain2",
+          "chain3",
+          "intersect",
+          "shared",
+          "compare"
+        ]
+      },
+      "seed": 0,
+      "shared_relations": [
+        "works_at"
+      ],
+      "zipf_s": 1.1
+    }
+  },
+  "run_id": "killtest2_F+J_smollm135m_s1_b3041e53",
+  "seed": 1
+}

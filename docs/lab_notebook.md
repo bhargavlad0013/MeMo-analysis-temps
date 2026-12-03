@@ -119,3 +119,23 @@ What's next (not run tonight): the `grid` config (remote), the LLM reasoner, rea
 - Consequence for the plan: early stopping on a forward-only probe under-trains backward and join cards; the next
   kill test should stop on a probe that covers every card kind a condition trains on (see report §7).
 - Correction: the 2026-11-27 entry said backward cards add "18% to B0"; they add 22% of B0 (18% of B1).
+
+## 2026-12-03 — Kill test v2 overnight (all card kinds trained) and follow-up evaluation
+
+- Queue `bash scripts/overnight.sh 07:15 09:00`, 02:26–07:08. All 8 training runs fit (estimates were too
+  pessimistic: 7–62 min per run, 4.3 h of training in total), then 8 evaluations of v2 and 8 re-evaluations of v1
+  (filter plans, dev traces, error model v2), report, paper and LaTeX. Per-job times: `docs/experiment_timings.md`.
+- Every run stopped on the all-kinds 95% target (F 2 epochs; F+B 6; F+J 9/7; F+J_oracle 8/9). No plateau stops,
+  no cap.
+- Results (report §"Follow-up after review", numbers from macros): F+B gold plan intersect/shared rise to about
+  half of questions (v1 about 12–17%); F+B still above the best join result overall; join cards win on the
+  compositions they cover. Filter plans add little now. H2 and H3 counter-criteria met (H2 confounded by epochs).
+- Checks before believing it: training stopped for the stated reason (train_log); no gold/filter set-question
+  call hit the 512-token limit (truncations are runaway direct-reasoner outputs and a few correct oracle chain
+  answers); A-phrasing p_i ≈ 100% is the training-card probe, so expected.
+- Error model v2 under-predicts F+B shared badly. Diagnosis from dev traces: per-name recall ≈ exact-set rate in
+  every (relation, bin) cell, so list errors are all-or-nothing and the independence product collapses. A
+  post-hoc exact-rate variant matches the observed value (table `diag_shared`; decision 22).
+- Review's mentor oddity: only v1 F+J seed 1; gone in v2. New one: "What is the alma mater of X?" fails for
+  studied_at in long-trained runs (answers a person); the other studied_at phrasing is ~100% (`diag_templates`).
+- F+J_oracle shared (gold plan) differs strongly between seeds; not explained yet.

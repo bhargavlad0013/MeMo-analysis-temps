@@ -1,0 +1,16 @@
+# Kill test v2 (2026-12-03): fixes the v1 training confound.
+# - early stopping on a train-phrasing probe over EVERY card kind the condition trains on (forward, backward,
+#   join); each kind must reach 95%, else plateau (5 epochs) or the 20-epoch cap
+# - list answers may use 512 new tokens (the longest tiny-world list, 101 names, fits), in probes and eval
+# Same world, cards, model and optimizer settings as killtest.yaml.
+name: killtest2
+world: configs/world/tiny.yaml
+model: configs/model/smollm_135m.yaml
+conditions: [F+B, F+J_oracle, F+J, F]
+seeds: [0, 1]
+train:
+  stop_probe: all_kinds
+  max_epochs: 20
+  probe_max_new_tokens_list: 512
+eval:
+  max_new_tokens_list: 512
