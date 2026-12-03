@@ -1,0 +1,139 @@
+% v3 section (SPEC_v3_TMLR.md). Numbers only via macros: \V{...} (cross-experiment), \X{exp}{...} (per experiment).
+%=====================================================================
+\section{v3: how to split a synthetic-data budget (December 4)}
+%=====================================================================
+\label{sec:v3}
+
+Kill test v2 showed that a complete index (\FB) beats budget-matched joins on set questions. A reviewer can answer
+that a complete index \emph{obviously} beats a partial join set at equal budget. v3 therefore asks a sharper
+question, which is the question of the paper:
+
+\begin{quote}
+When a reasoner queries a trained memory, how should a fixed synthetic-data budget be split between an
+\emph{index} (forward and backward facts) and \emph{joins} (cross-document combinations), and how does the best
+split change as the corpus grows?
+\end{quote}
+
+\paragraph{Claims and how each could fail.} Each claim has one figure and a kill condition, fixed before the runs
+(pre-registered as H5--H10 in \texttt{docs/hypotheses\_v3.md}, frozen at commit \texttt{b9689cc}).
+\begin{itemize}
+\item \textbf{C1 (crossover).} At small budgets the whole budget should go to the index; joins pay off only after
+  the index is complete, and then mostly as an addition to it. \emph{Fails if} \FJ{} at no more than twice the
+  index's extra cost matches \FB{} on set questions (H5), or \FJ{} beats \FBJ{} at equal budget (H6).
+\item \textbf{C2 (corpus size).} The join budget needed to match the index grows faster than the index's own cost
+  as the corpus grows. \emph{Fails if} that ratio is flat or falls with world size (H7).
+\item \textbf{C3 (phrasing).} Most of the index's remaining error is phrasing transfer (H8). \emph{Not tested yet:}
+  see below.
+\item \textbf{C4 (real facts).} The ordering survives real data (H10, 2WikiMultiHopQA). \emph{Not started}; it
+  needs the author's go-ahead.
+\item \textbf{Control.} Results are not artefacts of epochs or seeds (H9: \F{} trained for as many epochs as \FB).
+\end{itemize}
+
+\subsection{What changes compared with kill test v2}
+\begin{itemize}
+\item \textbf{Budget multiplier $m$.} Let $\Delta B$ be the tokens of all backward cards, i.e.\ what the index costs
+  on top of forward facts. \FJ{} and \FJo{} now train on forward cards plus $m\cdot\Delta B$ tokens of joins.
+  Kill test v2 is the point $m=1$. Joins still render one A template per form, exactly as before.
+\item \textbf{\FBJ{} (hybrid).} Forward and backward cards plus $(m-1)\cdot\Delta B$ of uniform joins, so at every
+  $m$ it has the same budget as \FJ: it asks whether extra budget is better spent on joins \emph{on top of} the
+  index.
+\item \textbf{Equal-epoch control.} \F{} trained for exactly 6 epochs (what \FB{} needed in v2), no early stopping,
+  last epoch kept.
+\item \textbf{Compute-matched view.} Budgets are matched per epoch, but conditions stop after different numbers of
+  epochs. Tables now also show total training tokens (tokens per epoch $\times$ epochs).
+\item \textbf{Not built: \FB\_rich.} The spec defines it as backward cards rendered with every A template, the same
+  number of phrasings as forward cards. \FB{} already does exactly that (4 statement and 4 QA templates for both),
+  so \FB\_rich would be identical to \FB. Testing C3 needs new backward phrasings, which is a decision for the
+  author (\texttt{docs/decisions.md}, entry 23).
+\end{itemize}
+Everything else is as in kill test v2: world, model, optimizer, early stopping when every card kind reaches 95\% on
+training phrasing (else a 5-epoch plateau or 20 epochs), 512-token list answers, and three reasoners (gold plan,
+filter plan, direct). A set-question cell reports its \emph{best} reasoner, chosen on the seed mean.
+
+\subsection{A counting view of cost (no training)}
+\IfFileExists{generated/tables/v3/cost_analysis.tex}{%
+\begin{table}[H]
+\centering\small
+\input{generated/tables/v3/cost_analysis.tex}
+\caption{What the index costs and what joins cost, per world size.}
+\label{tab:cost}
+\end{table}
+\IfFileExists{figures/v3/cost_vs_world.png}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/v3/cost_vs_world.png}
+\caption{Left: tokens per epoch of the index (backward cards) and of the joins needed for a given coverage. Right:
+the same join costs in units of the index's cost, i.e.\ the multiplier $m$ they need.}
+\end{figure}}{}
+How to read it: the index costs $\Delta B$ tokens and covers every composition, because the reasoner composes
+lookups at query time. A join card covers one composition. On the tiny world, uniform joins need
+$m=\V{cost@tiny@m_uniform_90}$ to cover 90\% of the join-able compositions and $m=\V{cost@tiny@m_uniform_100}$ for all
+of them; joins for exactly the test compositions (oracle) need $m=\V{cost@tiny@m_oracle}$. These numbers check out
+against the trained runs: at $m=1$ the uniform join set of kill test v2 covered \X{killtest2}{cov@FJ}\% of the
+join-able test compositions and the oracle set \X{killtest2}{cov@FJo}\%.
+\IfFileExists{generated/tables/v3/crossover_smoke.tex}{}{}%
+}{\emph{Pending: \texttt{ixmem analyze-cost} has not been run.}}
+
+\subsection{C1: the crossover on the tiny world}
+\IfFileExists{figures/v3/crossover_tiny.png}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/v3/crossover_tiny.png}
+\caption{Set-question accuracy against the join budget multiplier $m$ (log scale), best reasoner per point. The
+blue line and band are the index (\FB) at $m=1$ with its seed range; error bars are seed ranges where a point has
+more than one seed.}
+\label{fig:crossover}
+\end{figure}
+\begin{table}[H]
+\centering\small
+\input{generated/tables/v3/crossover_tiny.tex}
+\caption{The crossover in numbers, with the compute actually spent (total tokens).}
+\label{tab:crossover}
+\end{table}
+How to read it: everything to the right of $m=1$ spends more than the index costs. If a join curve crosses the
+blue band at some $m$, joins match the index only at $m$ times its price. \FBJ{} starts from the index, so its
+curve shows what extra budget buys when spent on joins on top of it.}{\emph{Pending: no v3 crossover runs yet.}}
+
+\subsection{Control: equal epochs (H9)}
+\IfFileExists{generated/tables/v3_eqF/summary.tex}{%
+Trained for 6 epochs instead of stopping after 2, \F{} answers \X{v3_eqF}{res@F@chain2@oracle}\% of chain2 and
+\X{v3_eqF}{res@F@chain3@oracle}\% of chain3 questions with the gold plan (v2, early-stopped:
+\X{killtest2}{res@F@chain2@oracle}\% and \X{killtest2}{res@F@chain3@oracle}\%; \FB:
+\X{killtest2}{res@FB@chain2@oracle}\% and \X{killtest2}{res@FB@chain3@oracle}\%). Forward recall with query
+phrasing is \X{v3_eqF}{pf@F@B}\% (v2: \X{killtest2}{pf@F@B}\%).}{\emph{Pending: equal-epoch runs not finished.}}
+
+\subsection{Phrasing: training vs.\ query wording}
+\IfFileExists{figures/v3/phrasing.png}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/v3/phrasing.png}
+\caption{Backward lists recalled exactly, by list length, with training phrasing (solid) and query phrasing
+(dashed).}
+\end{figure}}{}
+
+\subsection{Pre-registered checks (H5--H10)}
+\IfFileExists{generated/tables/v3/hypotheses_v3.tex}{%
+\begin{table}[H]
+\centering\small
+\input{generated/tables/v3/hypotheses_v3.tex}
+\caption{v3 counter-criteria, applied mechanically to the runs that exist.}
+\label{tab:hyp3}
+\end{table}}{\emph{Pending.}}
+
+\subsection{C2: the crossover across world sizes}
+\IfFileExists{figures/v3/crossover_vs_world.png}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/v3/crossover_vs_world.png}
+\caption{Trained crossover $m^*$ (smallest tested $m$ at which \FJ{} comes within 3 points of \FB{} on set
+questions) by world size, against the counting prediction.}
+\end{figure}}{\emph{Pending: needs trained runs on at least two world sizes.}}
+\IfFileExists{generated/tables/v3/crossover_smoke.tex}{%
+\begin{table}[H]
+\centering\small
+\input{generated/tables/v3/crossover_smoke.tex}
+\caption{The crossover on the smoke world.}
+\end{table}}{}
+
+\subsection{Findings so far}
+\input{findings_v3.tex}

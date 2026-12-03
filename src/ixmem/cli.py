@@ -152,6 +152,25 @@ def latex(
         typer.echo(f"PDF: {lx.compile_pdf(Path('latex'), 'report', out_pdf)}")
 
 
+@app.command(name="analyze-cost")
+def analyze_cost(
+    worlds: str = typer.Option(
+        "smoke,tiny,small", help="comma-separated world names (configs/world/<name>.yaml)"
+    ),
+    model: Path = typer.Option(
+        Path("configs/model/smollm_135m.yaml"), help="model config (its tokenizer is used)"
+    ),
+    n_sample: int = typer.Option(2000, help="compositions sampled per join kind to estimate pool tokens"),
+) -> None:
+    """Counting analysis, no training: index tokens vs. join tokens for coverage, per world size."""
+    from ixmem.report.cost import analyze_cost as run
+
+    for p in run(
+        [f"configs/world/{w}.yaml" for w in worlds.split(",")], str(model), Path("results"), n_sample
+    ):
+        typer.echo(f"wrote {p}")
+
+
 @app.command()
 def queue(
     plan: Path = typer.Option(

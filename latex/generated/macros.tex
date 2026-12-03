@@ -19,6 +19,7 @@
 \newcommand{\counterof}[1]{\getnum{counter@#1}}
 \newcommand{\num}[1]{\getnum{#1}}
 \newcommand{\X}[2]{\getnum{#1:#2}}  % number of another experiment
+\newcommand{\V}[1]{\getnum{v3:#1}}  % v3 cross-experiment number (best reasoner, cost, m*)
 \expandafter\def\csname res@F@fwd1@oracle@T1\endcsname{95.0}
 \expandafter\def\csname resmin@F@fwd1@oracle@T1\endcsname{94.5}
 \expandafter\def\csname resmax@F@fwd1@oracle@T1\endcsname{95.5}
@@ -2506,3 +2507,102 @@
 \expandafter\def\csname killtest2:maeiall\endcsname{1.5}
 \expandafter\def\csname killtest2:epochsmin\endcsname{2}
 \expandafter\def\csname killtest2:epochsmax\endcsname{9}
+\expandafter\def\csname v3:FB@m1@intersect\endcsname{50.0}
+\expandafter\def\csname v3:FB@m1@intersect@min\endcsname{49.0}
+\expandafter\def\csname v3:FB@m1@intersect@max\endcsname{51.0}
+\expandafter\def\csname v3:FB@m1@intersect@r\endcsname{filter plan}
+\expandafter\def\csname v3:FB@m1@shared\endcsname{55.2}
+\expandafter\def\csname v3:FB@m1@shared@min\endcsname{51.0}
+\expandafter\def\csname v3:FB@m1@shared@max\endcsname{59.5}
+\expandafter\def\csname v3:FB@m1@shared@r\endcsname{filter plan}
+\expandafter\def\csname v3:FB@m1@chain2\endcsname{95.2}
+\expandafter\def\csname v3:FB@m1@chain2@min\endcsname{94.5}
+\expandafter\def\csname v3:FB@m1@chain2@max\endcsname{96.0}
+\expandafter\def\csname v3:FB@m1@chain2@r\endcsname{gold plan}
+\expandafter\def\csname v3:FB@m1@chain3\endcsname{100.0}
+\expandafter\def\csname v3:FB@m1@chain3@min\endcsname{100.0}
+\expandafter\def\csname v3:FB@m1@chain3@max\endcsname{100.0}
+\expandafter\def\csname v3:FB@m1@chain3@r\endcsname{gold plan}
+\expandafter\def\csname v3:FB@m1@cov\endcsname{0.0}
+\expandafter\def\csname v3:FB@m1@epochs\endcsname{6.0}
+\expandafter\def\csname v3:FB@m1@ttok\endcsname{1.54}
+\expandafter\def\csname v3:FB@m1@seeds\endcsname{2}
+\expandafter\def\csname v3:FJo@m1@intersect\endcsname{38.2}
+\expandafter\def\csname v3:FJo@m1@intersect@min\endcsname{20.5}
+\expandafter\def\csname v3:FJo@m1@intersect@max\endcsname{56.0}
+\expandafter\def\csname v3:FJo@m1@intersect@r\endcsname{direct}
+\expandafter\def\csname v3:FJo@m1@shared\endcsname{45.8}
+\expandafter\def\csname v3:FJo@m1@shared@min\endcsname{44.5}
+\expandafter\def\csname v3:FJo@m1@shared@max\endcsname{47.0}
+\expandafter\def\csname v3:FJo@m1@shared@r\endcsname{direct}
+\expandafter\def\csname v3:FJo@m1@chain2\endcsname{94.8}
+\expandafter\def\csname v3:FJo@m1@chain2@min\endcsname{94.5}
+\expandafter\def\csname v3:FJo@m1@chain2@max\endcsname{95.0}
+\expandafter\def\csname v3:FJo@m1@chain2@r\endcsname{gold plan}
+\expandafter\def\csname v3:FJo@m1@chain3\endcsname{99.8}
+\expandafter\def\csname v3:FJo@m1@chain3@min\endcsname{99.5}
+\expandafter\def\csname v3:FJo@m1@chain3@max\endcsname{100.0}
+\expandafter\def\csname v3:FJo@m1@chain3@r\endcsname{gold plan}
+\expandafter\def\csname v3:FJo@m1@cov\endcsname{51.8}
+\expandafter\def\csname v3:FJo@m1@epochs\endcsname{8.5}
+\expandafter\def\csname v3:FJo@m1@ttok\endcsname{2.18}
+\expandafter\def\csname v3:FJo@m1@seeds\endcsname{2}
+\expandafter\def\csname v3:FJ@m1@intersect\endcsname{19.8}
+\expandafter\def\csname v3:FJ@m1@intersect@min\endcsname{19.5}
+\expandafter\def\csname v3:FJ@m1@intersect@max\endcsname{20.0}
+\expandafter\def\csname v3:FJ@m1@intersect@r\endcsname{direct}
+\expandafter\def\csname v3:FJ@m1@shared\endcsname{13.0}
+\expandafter\def\csname v3:FJ@m1@shared@min\endcsname{11.5}
+\expandafter\def\csname v3:FJ@m1@shared@max\endcsname{14.5}
+\expandafter\def\csname v3:FJ@m1@shared@r\endcsname{direct}
+\expandafter\def\csname v3:FJ@m1@chain2\endcsname{90.5}
+\expandafter\def\csname v3:FJ@m1@chain2@min\endcsname{87.5}
+\expandafter\def\csname v3:FJ@m1@chain2@max\endcsname{93.5}
+\expandafter\def\csname v3:FJ@m1@chain2@r\endcsname{gold plan}
+\expandafter\def\csname v3:FJ@m1@chain3\endcsname{97.2}
+\expandafter\def\csname v3:FJ@m1@chain3@min\endcsname{96.0}
+\expandafter\def\csname v3:FJ@m1@chain3@max\endcsname{98.5}
+\expandafter\def\csname v3:FJ@m1@chain3@r\endcsname{gold plan}
+\expandafter\def\csname v3:FJ@m1@cov\endcsname{20.1}
+\expandafter\def\csname v3:FJ@m1@epochs\endcsname{8.0}
+\expandafter\def\csname v3:FJ@m1@ttok\endcsname{2.05}
+\expandafter\def\csname v3:FJ@m1@seeds\endcsname{2}
+\expandafter\def\csname v3:F@m1@intersect\endcsname{0.0}
+\expandafter\def\csname v3:F@m1@intersect@min\endcsname{0.0}
+\expandafter\def\csname v3:F@m1@intersect@max\endcsname{0.0}
+\expandafter\def\csname v3:F@m1@intersect@r\endcsname{gold plan}
+\expandafter\def\csname v3:F@m1@shared\endcsname{0.0}
+\expandafter\def\csname v3:F@m1@shared@min\endcsname{0.0}
+\expandafter\def\csname v3:F@m1@shared@max\endcsname{0.0}
+\expandafter\def\csname v3:F@m1@shared@r\endcsname{gold plan}
+\expandafter\def\csname v3:F@m1@chain2\endcsname{90.0}
+\expandafter\def\csname v3:F@m1@chain2@min\endcsname{87.0}
+\expandafter\def\csname v3:F@m1@chain2@max\endcsname{93.0}
+\expandafter\def\csname v3:F@m1@chain2@r\endcsname{gold plan}
+\expandafter\def\csname v3:F@m1@chain3\endcsname{85.2}
+\expandafter\def\csname v3:F@m1@chain3@min\endcsname{76.0}
+\expandafter\def\csname v3:F@m1@chain3@max\endcsname{94.5}
+\expandafter\def\csname v3:F@m1@chain3@r\endcsname{gold plan}
+\expandafter\def\csname v3:F@m1@cov\endcsname{0.0}
+\expandafter\def\csname v3:F@m1@epochs\endcsname{2.0}
+\expandafter\def\csname v3:F@m1@ttok\endcsname{0.42}
+\expandafter\def\csname v3:F@m1@seeds\endcsname{2}
+\expandafter\def\csname v3:cost@smoke@m_uniform_50\endcsname{1.6}
+\expandafter\def\csname v3:cost@smoke@m_uniform_90\endcsname{3.0}
+\expandafter\def\csname v3:cost@smoke@m_uniform_100\endcsname{3.3}
+\expandafter\def\csname v3:cost@smoke@m_oracle\endcsname{0.8}
+\expandafter\def\csname v3:cost@smoke@dB\endcsname{5{,}215}
+\expandafter\def\csname v3:cost@smoke@facts\endcsname{193}
+\expandafter\def\csname v3:cost@tiny@m_uniform_50\endcsname{2.6}
+\expandafter\def\csname v3:cost@tiny@m_uniform_90\endcsname{4.7}
+\expandafter\def\csname v3:cost@tiny@m_uniform_100\endcsname{5.2}
+\expandafter\def\csname v3:cost@tiny@m_oracle\endcsname{1.9}
+\expandafter\def\csname v3:cost@tiny@dB\endcsname{45{,}815}
+\expandafter\def\csname v3:cost@tiny@facts\endcsname{1{,}900}
+\expandafter\def\csname v3:mstar@tiny\endcsname{$>1$}
+\expandafter\def\csname v3:counter@H5\endcsname{not testable yet}
+\expandafter\def\csname v3:counter@H6\endcsname{not testable yet}
+\expandafter\def\csname v3:counter@H7\endcsname{not testable yet}
+\expandafter\def\csname v3:counter@H8\endcsname{not testable yet}
+\expandafter\def\csname v3:counter@H9\endcsname{not testable yet}
+\expandafter\def\csname v3:counter@H10\endcsname{not testable yet}

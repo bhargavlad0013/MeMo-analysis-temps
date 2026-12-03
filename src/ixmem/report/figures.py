@@ -220,4 +220,7 @@ def make_report(runs_dir: Path, out_dir: Path) -> list[Path]:
             p = tdir / f"{name}.md"
             p.write_text(md, encoding="utf-8")
             written.append(p)
+    from ixmem.report.v3_figs import make_v3_report
+
+    written += make_v3_report(runs, out_dir)
     return written
