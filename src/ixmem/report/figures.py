@@ -209,6 +209,7 @@ def make_report(runs_dir: Path, out_dir: Path) -> list[Path]:
             ("filter", tables.filter_table(exp_runs)),
             ("error_model_v2", tables.error_model_v2_table(exp_runs)),
             ("diag_templates", diagnostics.template_split_table(exp_runs)),
+            ("diag_templates_bwd", diagnostics.template_split_table(exp_runs, "bwd")),
             ("diag_shared", diagnostics.shared_calibration_table(exp_runs)),
         ):
             if md:

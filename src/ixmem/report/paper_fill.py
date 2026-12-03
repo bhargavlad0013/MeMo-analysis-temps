@@ -8,7 +8,7 @@ import re
 import shutil
 from pathlib import Path
 
-TOKEN = re.compile(r"\{\{(table|fig):([A-Za-z0-9_\-]+)\}\}")
+TOKEN = re.compile(r"\{\{(table|fig):([A-Za-z0-9_\-]+(?:/[A-Za-z0-9_\-]+)?)\}\}")
 
 
 def fill_paper(results: Path, paper_dir: Path, exp: str = "killtest") -> Path:
@@ -23,6 +23,24 @@ def fill_paper(results: Path, paper_dir: Path, exp: str = "killtest") -> Path:
 
     def replace(m: re.Match) -> str:
         kind, name = m.group(1), m.group(2)
+        if "/" in name:  # {{fig:v3/crossover_tiny}}: another experiment's (or v3's) output, copied on demand
+            sub, base = name.split("/")
+            src = (
+                results
+                / ("figures" if kind == "fig" else "tables")
+                / sub
+                / f"{base}.{'png' if kind == 'fig' else 'md'}"
+            )
+            if src.is_file():
+                dst = (fig_dst if kind == "fig" else tab_dst) / sub / src.name
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                return (
+                    f"![{base}](figures/{sub}/{src.name})"
+                    if kind == "fig"
+                    else src.read_text(encoding="utf-8").strip()
+                )
+            return f"_[{kind} `{name}` not available yet]_"
         if kind == "table":
             p = tab_dst / f"{name}.md"
             if p.is_file():

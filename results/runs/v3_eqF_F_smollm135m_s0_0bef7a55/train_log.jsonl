@@ -1,0 +1,1 @@
+{"epoch": 0, "loss": 1.4430122335647282, "train_probe_acc": 0.703125, "train_probe_fwd_facts": 0.7222222222222222, "train_probe_kinds": {"forward": 0.703125}, "probe_time_s": 2.78, "lr": 0.00028543898074299317, "step": 238, "tokens_seen": 211056, "epoch_time_s": 374.62, "micro_batch": 16, "grad_accum": 4, "peak_vram_gb": 2.404}
