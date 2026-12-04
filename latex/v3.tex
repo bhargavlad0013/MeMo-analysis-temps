@@ -93,6 +93,14 @@ more than one seed.}
 How to read it: everything to the right of $m=1$ spends more than the index costs. If a join curve crosses the
 blue band at some $m$, joins match the index only at $m$ times its price. \FBJ{} starts from the index, so its
 curve shows what extra budget buys when spent on joins on top of it.}{\emph{Pending: no v3 crossover runs yet.}}
+\IfFileExists{generated/tables/v3/join_split.tex}{%
+\begin{table}[H]
+\centering\scriptsize
+\input{generated/tables/v3/join_split.tex}
+\caption{Where join answers come from (post hoc): direct-reasoner accuracy on questions whose composition was
+trained as a join card (covered) or not, the gold plan, and the share either reasoner gets right.}
+\label{tab:joinsplit}
+\end{table}}{}
 
 \subsection{Control: equal epochs (H9)}
 \IfFileExists{generated/tables/v3_eqF/summary.tex}{%
@@ -110,6 +118,25 @@ phrasing is \X{v3_eqF}{pf@F@B}\% (v2: \X{killtest2}{pf@F@B}\%).}{\emph{Pending: 
 \caption{Backward lists recalled exactly, by list length, with training phrasing (solid) and query phrasing
 (dashed).}
 \end{figure}}{}
+The gap between the two curves is not spread evenly over wordings. Table~\ref{tab:bwdtpl} lists every backward
+query wording: almost all are recalled well, and a few fail. Where they fail, the wrong answers are often entities
+of the wrong type (companies for ``people whose employer is X''), so the model maps the wording to the wrong
+relation rather than forgetting the list. Which wordings fail changes from seed to seed (Table~\ref{tab:bwdseed}).
+\IfFileExists{generated/tables/killtest2/diag_templates_bwd.tex}{%
+\begin{table}[H]
+\centering\scriptsize
+\input{generated/tables/killtest2/diag_templates_bwd.tex}
+\caption{Kill test v2: backward probe (exact set) per query wording, mean over seeds.}
+\label{tab:bwdtpl}
+\end{table}}{}
+\IfFileExists{generated/tables/killtest2/diag_bwd_seed.tex}{%
+\begin{table}[H]
+\centering\scriptsize
+\input{generated/tables/killtest2/diag_bwd_seed.tex}
+\caption{\FB{} per seed: shared accuracy next to the weakest backward query wordings. Every shared test question
+goes through the \texttt{works\_at} list.}
+\label{tab:bwdseed}
+\end{table}}{}
 
 \subsection{Pre-registered checks (H5--H10)}
 \IfFileExists{generated/tables/v3/hypotheses_v3.tex}{%

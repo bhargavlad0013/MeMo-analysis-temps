@@ -117,3 +117,17 @@ These fill gaps the spec leaves open. Each is a config knob where that makes sen
     **Queue order:** strict priority, but when a job's estimate would pass the deadline it is skipped and later,
     smaller jobs may still run (they cannot delay a higher-priority job, which would not fit anyway); skipped
     jobs stay in the plan and run next night (resumable).
+24. **(2026-12-04, after the first v3 night) Post-hoc diagnostics and two observations, reported as such.**
+    (a) `report/join_diag.py` (table `v3/join_split`): direct-reasoner accuracy on covered vs. uncovered set
+    questions, gold plan, and "either reasoner right", added because \FBJ{} lost to \FJ{} at m = 4 (H6's
+    counter-criterion met). The "either" column bounds a per-question strategy choice; no such reasoner exists
+    and none was added. (b) `diag_bwd_seed` (kill test v2): \FB{} per seed, shared accuracy next to the weakest
+    backward query wordings, added because \FB{} shared ranged 49.5–97.5 over three seeds. Observation: all 200
+    shared test questions use the `works_at` backward list (question generator), so shared is effectively a
+    one-relation measurement; changing the generator would change the test set and is left to the author.
+    (c) Smoke world, \FJ{} at m = 4 and m = 8 (C1e, C1f) cannot be built: the whole uniform join pool costs
+    3.3 ΔB there, so the card builder's ±2% budget check fails (rc = 1, logged). Not changed: capping \FJ{} at
+    the full pool would be a new rule. (d) The counting analysis shows join-able compositions grow linearly
+    with facts in this generator (≈2 per fact); the rising join/index ratio comes from longer join answers.
+    The paper skeleton's "N² compositions" sentence is replaced by the measured statement.
+    `docs/hypotheses_v3.md` is not edited; H6 is recorded as failed.

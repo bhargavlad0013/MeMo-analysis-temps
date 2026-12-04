@@ -12,6 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from ixmem.report import v3  # noqa: E402
+from ixmem.report.join_diag import join_split_table  # noqa: E402
 
 STYLE = {"F+B": ("#1b6ca8", "-"), "F+J": ("#d1495b", "o-"), "F+J_oracle": ("#edae49", "s--"),
          "F+B+J": ("#00798c", "^-")}  # fmt: skip
@@ -121,6 +122,9 @@ def read_cost(results_dir: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+TINY_JOIN_EXPS = ("killtest2", "v3_m2", "v3_m4", "v3_m8")
+
+
 def make_v3_report(runs: list[dict], out_dir: Path) -> list[Path]:
     pts = v3.points(runs)
     if not any(m["exp"].startswith("v3_") for m in runs):
@@ -133,7 +137,8 @@ def make_v3_report(runs: list[dict], out_dir: Path) -> list[Path]:
                            fig_phrasing(pts, fdir / "phrasing.png")) if p]  # fmt: skip
     for name, md in (("crossover_tiny", v3.crossover_table(pts, "tiny")),
                      ("crossover_smoke", v3.crossover_table(pts, "smoke")),
-                     ("hypotheses_v3", v3.hypotheses_v3_table(v3.check_v3(pts, cost)))):  # fmt: skip
+                     ("hypotheses_v3", v3.hypotheses_v3_table(v3.check_v3(pts, cost))),
+                     ("join_split", join_split_table([m for m in runs if m["exp"] in TINY_JOIN_EXPS]))):  # fmt: skip
         if md:
             (tdir / f"{name}.md").write_text(md, encoding="utf-8")
             written.append(tdir / f"{name}.md")

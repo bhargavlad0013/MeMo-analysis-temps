@@ -112,6 +112,10 @@ and why the per-name error model failed (report, kill test v2 finding 5).
     of it (H6 holds). The reverse would mean the index's tokens are better spent on joins.
   - F+J_oracle saturates early (at m ≈ 2 on tiny it can cover every test combination): above that, its extra
     budget is filled with random joins, so it shows the best a perfectly targeted join set can do.
+- **What we saw (Dec 4, one seed above m = 1).** F+J catches up at m = 4, mostly through intersect; F+B+J did
+  *not* beat F+J (H6 failed). The table "join_split" explains it: in the hybrid memory the trained joins are
+  answered much worse when asked directly than in F+J, and the gold plan only uses the index. Read the
+  "either" column as "the best a reasoner that picks the right strategy per question could do".
 
 ### Equal-epoch control (F trained 6 epochs)
 - **Why.** In kill test v2, F stopped after 2 epochs (its only card kind was learned) while F+B trained 6, and F
@@ -143,3 +147,6 @@ and why the per-name error model failed (report, kill test v2 finding 5).
 ### Seeds
 - Each training run has randomness (initial data order, join sampling). A second and third seed show whether a gap
   between conditions is bigger than the run-to-run spread. A gap inside the seed range is not a result.
+- Example of why this matters: F+B's shared accuracy differs by almost 50 points between seeds, because every
+  shared question goes through one list (`works_at`) and whether one query wording of that list transfers is
+  decided by the seed (report table "F+B per seed").

@@ -76,9 +76,12 @@ Training tokens per epoch (memory tokenizer), ratio to B1 (= F+B), cards, genera
 
 ## 4. A counting view of cost
 
-*Intent:* one modest proposition. An index of N facts costs O(N) cards and answers a k-step question with k
-lookups; covering compositions with joins needs a set that grows roughly as N² (pairs of facts). Proof in the
-appendix. The measured costs:
+*Intent:* one modest proposition. An index of N facts costs O(N) tokens (each fact appears once in a forward and
+once in a backward card) and answers a k-step question with k lookups. A join answer repeats a whole backward list
+for every composition that uses it, so join tokens grow with the sum over values of (subjects per value)², which
+grows faster than N when popularity is skewed. In our generator the *number* of compositions grows only linearly
+with N; the growth is in answer length (measured below; decisions.md entry 24). TODO (author): state and prove the
+proposition in this form, not as "N² pairs". The measured costs:
 
 | world | persons | facts | index dB | uniform joins 50% | 90% | 100% | oracle joins |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -110,6 +113,29 @@ Tokens per epoch. dB = tokens of all backward cards (the index's extra cost over
 
 tiny world. Accuracy (%) of the best reasoner per cell (in brackets: seed range, and which reasoner), mean over seeds. Join coverage: share (%) of join-able test questions whose composition is in the join set. Tokens/epoch is the matched budget; total tokens = tokens/epoch x epochs (the compute actually spent).
 
+Why the hybrid (F+B+J) does not add joins on top of the index (post hoc):
+
+| condition | m | type | seeds | join coverage | direct, covered | direct, not covered | gold plan | either |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F+J | 1 | intersect | 2 | 19.5 | 87.1 | 3.4 | 0.5 | 19.8 |
+| F+J | 1 | shared | 2 | 18.8 | 67.7 | 0.3 | 0.5 | 13.5 |
+| F+J_oracle | 1 | intersect | 2 | 48.7 | 72.8 | 2.3 | 1.7 | 38.2 |
+| F+J_oracle | 1 | shared | 2 | 53.0 | 85.8 | 0.5 | 15.8 | 54.0 |
+| F+B+J | 2 | intersect | 1 | 20.0 | 57.5 | 3.8 | 33.5 | 40.0 |
+| F+B+J | 2 | shared | 1 | 20.0 | 22.5 | 0.6 | 65.5 | 68.0 |
+| F+J | 2 | intersect | 1 | 38.5 | 89.6 | 4.9 | 2.0 | 38.0 |
+| F+J | 2 | shared | 1 | 39.0 | 57.7 | 0.8 | 2.0 | 24.0 |
+| F+J_oracle | 2 | intersect | 1 | 100.0 | 50.0 | - | 2.0 | 50.0 |
+| F+J_oracle | 2 | shared | 1 | 100.0 | 80.0 | - | 2.5 | 80.0 |
+| F+B+J | 4 | intersect | 1 | 56.5 | 34.5 | 2.3 | 45.5 | 48.5 |
+| F+B+J | 4 | shared | 1 | 57.0 | 36.0 | 0.0 | 99.5 | 99.5 |
+| F+J | 4 | intersect | 1 | 77.0 | 90.3 | 10.9 | 3.5 | 72.0 |
+| F+J | 4 | shared | 1 | 76.0 | 55.3 | 6.2 | 29.5 | 57.5 |
+| F+J_oracle | 4 | intersect | 1 | 100.0 | 79.0 | - | 2.0 | 79.5 |
+| F+J_oracle | 4 | shared | 1 | 100.0 | 72.5 | - | 27.0 | 80.0 |
+
+Post-hoc diagnostic (not pre-registered), tiny world, %, mean over seeds. Direct reasoner (T = 4) accuracy on test questions whose composition is in the trained join set (covered) and on the others; gold-plan reasoner (T = 4) on all; 'either' = share answered correctly by at least one of the two, an upper bound for a reasoner that would choose the right strategy per question (no such reasoner exists here).
+
 ### 5.2 C2: corpus size
 
 ![crossover_vs_world](figures/v3/crossover_vs_world.png)
@@ -132,6 +158,14 @@ tiny world. Accuracy (%) of the best reasoner per cell (in brackets: seed range,
 | works_at | Q: Who are all the people on the staff of X? A: | 0 (51) | 100 (0) | 10 (4) | 10 (0) |
 
 Backward (exact-set) probe accuracy (%) per query-phrasing template, mean over seeds; in brackets, the share (%) of wrong answers naming an entity of the wrong type (e.g. a person for a university). Conditions without backward cards are near 0 by construction.
+
+| seed | shared (gold plan) | born_in: Give every person whose city of birth is X. A: | born_in: Who are all the people with X as their birth city? A: | studied_at: Give every person whose alma mater is X. A: | works_at: Give every person whose employer is X. A: |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 49.5 | 100 | 28 | 100 | 7 |
+| 1 | 59.0 | 72 | 22 | 86 | 43 |
+| 2 | 97.5 | 22 | 0 | 43 | 79 |
+
+F+B, one row per seed: shared-question accuracy and the backward-probe exact-set accuracy (%) of each query phrasing that is below 80% in some seed. Every other backward phrasing is above that in every seed.
 
 ### 5.4 C4: real facts
 
@@ -179,7 +213,9 @@ Forward probe accuracy (%) per query-phrasing template, mean over seeds; in brac
 
 ## 7. Limitations
 
-Fictional world; oracle (gold) plans; one small model; two to three seeds; real data limited (Phase C).
+Fictional world; oracle (gold) plans; one small model; two to three seeds (one above m = 1 so far); real data
+limited (Phase C). All shared test questions use one relation (`works_at`). No reasoner combines joins with index
+lookups in one answer.
 
 ## Appendix
 

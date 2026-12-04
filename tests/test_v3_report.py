@@ -61,3 +61,9 @@ def test_crossover_and_checks(tmp_path):
     written = make_v3_report(runs, tmp_path)
     names = {p.name for p in written}
     assert {"crossover_tiny.png", "phrasing.png", "crossover_tiny.md", "hypotheses_v3.md"} <= names
+
+
+def test_join_split_skips_runs_without_files():
+    from ixmem.report.join_diag import join_split_table
+
+    assert join_split_table(synthetic()) == ""

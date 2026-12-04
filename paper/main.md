@@ -67,9 +67,12 @@ fine-tuning stores them [@howloraremembers]; relevant because the index costs ca
 
 ## 4. A counting view of cost
 
-*Intent:* one modest proposition. An index of N facts costs O(N) cards and answers a k-step question with k
-lookups; covering compositions with joins needs a set that grows roughly as N² (pairs of facts). Proof in the
-appendix. The measured costs:
+*Intent:* one modest proposition. An index of N facts costs O(N) tokens (each fact appears once in a forward and
+once in a backward card) and answers a k-step question with k lookups. A join answer repeats a whole backward list
+for every composition that uses it, so join tokens grow with the sum over values of (subjects per value)², which
+grows faster than N when popularity is skewed. In our generator the *number* of compositions grows only linearly
+with N; the growth is in answer length (measured below; decisions.md entry 24). TODO (author): state and prove the
+proposition in this form, not as "N² pairs". The measured costs:
 
 {{table:v3/cost_analysis}}
 
@@ -83,6 +86,10 @@ appendix. The measured costs:
 
 {{table:v3/crossover_tiny}}
 
+Why the hybrid (F+B+J) does not add joins on top of the index (post hoc):
+
+{{table:v3/join_split}}
+
 ### 5.2 C2: corpus size
 
 {{fig:v3/crossover_vs_world}}
@@ -92,6 +99,8 @@ appendix. The measured costs:
 {{fig:v3/phrasing}}
 
 {{table:killtest2/diag_templates_bwd}}
+
+{{table:killtest2/diag_bwd_seed}}
 
 ### 5.4 C4: real facts
 
@@ -112,7 +121,9 @@ Equal epochs (H9) and seeds; pre-registered checks:
 
 ## 7. Limitations
 
-Fictional world; oracle (gold) plans; one small model; two to three seeds; real data limited (Phase C).
+Fictional world; oracle (gold) plans; one small model; two to three seeds (one above m = 1 so far); real data
+limited (Phase C). All shared test questions use one relation (`works_at`). No reasoner combines joins with index
+lookups in one answer.
 
 ## Appendix
 

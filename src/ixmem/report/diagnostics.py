@@ -95,6 +95,29 @@ def template_split_table(runs: list[dict], kind: str = "fwd") -> str:
     return head + "\n" + "\n".join(rows) + note + "\n"
 
 
+def bwd_by_seed_table(runs: list[dict], condition: str = "F+B") -> str:
+    """One row per seed of `condition`: shared accuracy (gold plan, T=4) and the backward-probe exact-set accuracy
+    of every query template that is below MAX_ACC_SHOWN in at least one seed."""
+    rs = sorted((m for m in runs if m["condition"] == condition), key=lambda m: m["seed"])
+    per = [{k: v[condition][0][0] for k, v in template_split([m], "bwd").items()} for m in rs]
+    weak = sorted({k for p in per for k, a in p.items() if a < MAX_ACC_SHOWN})
+    if not rs or not weak:
+        return ""
+    head = "| seed | shared (gold plan) | " + " | ".join(f"{r}: {t[3:]}" for r, t in weak) + " |"
+    sep = "| --- | --- | " + " | ".join("---" for _ in weak) + " |"
+    rows = [
+        f"| {m['seed']} | {100 * m['accuracy']['shared']['oracle']['4']['acc']:.1f} | "
+        + " | ".join(f"{100 * p[k]:.0f}" if k in p else "-" for k in weak) + " |"
+        for m, p in zip(rs, per, strict=True)
+    ]  # fmt: skip
+    note = (
+        f"\n\n{condition}, one row per seed: shared-question accuracy and the backward-probe exact-set accuracy "
+        f"(%) of each query phrasing that is below {100 * MAX_ACC_SHOWN:.0f}% in some seed. Every other backward "
+        "phrasing is above that in every seed.\n"
+    )
+    return head + "\n" + sep + "\n" + "\n".join(rows) + note
+
+
 def shared_calibration(runs: list[dict]) -> dict[str, list[tuple[float, float, float]]]:
     """condition -> per-seed (v2 independence prediction, exact-rate variant, observed) for shared questions."""
     from ixmem.config import ResolvedExp

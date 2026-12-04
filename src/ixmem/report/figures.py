@@ -211,6 +211,7 @@ def make_report(runs_dir: Path, out_dir: Path) -> list[Path]:
             ("diag_templates", diagnostics.template_split_table(exp_runs)),
             ("diag_templates_bwd", diagnostics.template_split_table(exp_runs, "bwd")),
             ("diag_shared", diagnostics.shared_calibration_table(exp_runs)),
+            ("diag_bwd_seed", diagnostics.bwd_by_seed_table(exp_runs)),
         ):
             if md:
                 tabs[name] = md

@@ -43,8 +43,9 @@ def _header(h: str) -> str:
     return "".join(f"${x}$" if re.fullmatch(r"p_[fi]", x) else tex_escape(x) for x in parts)
 
 
-def md_table_to_latex(md: str) -> str:
-    """A markdown table (+ trailing note line) -> booktabs tabular wrapped in a resizebox."""
+def md_table_to_latex(md: str, long: bool = False) -> str:
+    """A markdown table (+ trailing note line) -> booktabs tabular wrapped in a resizebox, or (long=True) a
+    page-breaking longtable with the header repeated on every page."""
     lines = [ln for ln in md.strip().splitlines() if ln.strip()]
     rows = [ln for ln in lines if ln.lstrip().startswith("|")]
     note = " ".join(ln.strip() for ln in lines if not ln.lstrip().startswith("|"))
@@ -55,11 +56,19 @@ def md_table_to_latex(md: str) -> str:
     ]
     header, body = cells[0], cells[1:]
     spec = "l" * min(2, len(header)) + "r" * (len(header) - min(2, len(header)))
-    out = [r"\resizebox{\linewidth}{!}{%", rf"\begin{{tabular}}{{{spec}}}", r"\toprule"]
-    out.append(" & ".join(rf"\textbf{{{_header(h)}}}" for h in header) + r" \\")
-    out.append(r"\midrule")
+    head = " & ".join(rf"\textbf{{{_header(h)}}}" for h in header) + r" \\"
+    if long:
+        out = [rf"\begin{{longtable}}{{{spec}}}", r"\toprule", head, r"\midrule", r"\endhead"]
+    else:
+        out = [
+            r"\resizebox{\linewidth}{!}{%",
+            rf"\begin{{tabular}}{{{spec}}}",
+            r"\toprule",
+            head,
+            r"\midrule",
+        ]
     out += [" & ".join(tex_escape(c) for c in r) + r" \\" for r in body]
-    out += [r"\bottomrule", r"\end{tabular}}"]
+    out += [r"\bottomrule", r"\end{longtable}" if long else r"\end{tabular}}"]
     if note:
         out.append(rf"\par\smallskip{{\footnotesize {tex_escape(note)}}}")
     return "\n".join(out) + "\n"
@@ -226,9 +235,18 @@ def v3_defs(runs: list[dict], cost_rows: list[dict]) -> list[str]:
                  ("m_uniform_50", "m_uniform_90", "m_uniform_100", "m_oracle")]  # fmt: skip
         defs += [_def(f"v3:cost@{w}@dB", f"{int(r['dB']):,}".replace(",", "{,}")),
                  _def(f"v3:cost@{w}@facts", f"{int(r['facts']):,}".replace(",", "{,}"))]  # fmt: skip
+        n_facts, n_comp = int(r["facts"]), int(r["pool_compositions"])
+        defs += [_def(f"v3:cost@{w}@comp_per_fact", f"{n_comp / n_facts:.1f}"),
+                 _def(f"v3:cost@{w}@tok_per_comp", f"{float(r['pool_tokens']) / n_comp:.0f}"),
+                 _def(f"v3:cost@{w}@dB_per_fact", f"{int(r['dB']) / n_facts:.0f}")]  # fmt: skip
         mstar, mmax = v3.crossover_m(pts, w)
         if mmax is not None:
             defs.append(_def(f"v3:mstar@{w}", f"{mstar:g}" if mstar else f"$>{mmax:g}$"))
+    from ixmem.report.join_diag import fmt_pct, join_split
+    from ixmem.report.v3_figs import TINY_JOIN_EXPS
+
+    for (c, mm, t), by in join_split([m for m in runs if m["exp"] in TINY_JOIN_EXPS]).items():
+        defs += [_def(f"v3:js@{COND_KEY[c]}@m{mm:g}@{t}@{col}", fmt_pct(v)) for col, v in by.items()]
     lab = {True: "yes", False: "no", None: "not testable yet", "yes": "yes (partial data)"}
     for c in v3.check_v3(pts, cost_rows):
         defs.append(_def(f"v3:counter@{c['id']}", lab[c["met"]]))
@@ -297,7 +315,7 @@ def write_latex_inputs(runs_dir: Path, results_dir: Path, latex_dir: Path, paper
         rows = [ln for ln in timings.read_text(encoding="utf-8").splitlines() if ln.startswith("|")]
         if len(rows) > 2:
             (gen / "tables" / "experiment_timings.tex").write_text(
-                md_table_to_latex("\n".join(rows)), encoding="utf-8"
+                md_table_to_latex("\n".join(rows), long=True), encoding="utf-8"
             )
     shutil.copy2(paper_dir / "refs.bib", latex_dir / "refs.bib")
     written.append(latex_dir / "refs.bib")
