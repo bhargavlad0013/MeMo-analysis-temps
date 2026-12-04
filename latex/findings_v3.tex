@@ -1,0 +1,56 @@
+% Prose interpretation of the v3 runs (numbers only via macros). Written on the morning of December 4.
+\paragraph{What ran (night of December 3--4).} In queue order: the equal-epoch control (\F, 6 epochs, seeds 0 and
+1); \FJo, \FJ{} and \FBJ{} at $m=2$ and $m=4$ (seed 0 only); a third seed of \F{} and \FB{} for kill test v2; and on
+the smoke world \F, \FB, \FJ{} at $m=1$ and \FJ{} at $m=2$. Not run: $m=8$ (estimated at more than an hour and a
+half per run, it did not fit), second seeds at $m=2$ and $m=4$, the third seed of \FJ{} and \FJo. \FJ{} at
+$m=4$ and $m=8$ on the smoke world \emph{cannot} be built: all join-able compositions of that world together cost
+only $\V{cost@smoke@m_uniform_100}\,\Delta B$ (Table~\ref{tab:cost}), so the card builder stopped with a budget
+error. Durations of every job are in \texttt{docs/experiment\_timings.md}. Every point above $m=1$ has one seed,
+so differences below about 10 points there are not results.
+
+\begin{enumerate}
+\item \textbf{Control (H9 holds): \F's chain deficit in kill test v2 was an epoch artefact.} Trained for 6 epochs,
+  \F{} answers \X{v3_eqF}{res@F@chain2@oracle}\pct{} (chain2) and \X{v3_eqF}{res@F@chain3@oracle}\pct{} (chain3)
+  with the gold plan, against \V{FB@m1@chain2}\pct{} and \V{FB@m1@chain3}\pct{} for \FB. Backward cards do not
+  help chain questions; they only cost tokens there.
+\item \textbf{Crossover (C1): joins catch up with the index at about four times its price.} At $m\le 2$ the index is
+  clearly ahead: \FJ{} at $m=2$ answers \V{FJ@m2@intersect}\pct{} (intersect) and \V{FJ@m2@shared}\pct{}
+  (shared) against \FB's \V{FB@m1@intersect}\pct{} and \V{FB@m1@shared}\pct{} (H5 holds). At $m=4$, \FJ{}
+  matches \FB{} on the mean of the two set types, so the trained crossover is $m^*=\V{mstar@tiny}$, close to the
+  counting view's $\V{cost@tiny@m_uniform_90}$ for 90\% coverage. The mean hides a split by type: on intersect
+  \FJ{} is far ahead (\V{FJ@m4@intersect}\pct), on shared still far behind (\V{FJ@m4@shared}\pct). Its join set
+  covers \V{FJ@m4@cov}\% of the join-able test compositions, and it spends \V{FJ@m4@ttok}M training tokens against
+  \FB's \V{FB@m1@ttok}M (Table~\ref{tab:crossover}).
+\item \textbf{The hybrid does not add joins on top of the index (H6's counter-criterion is met).} At $m=4$, \FBJ{}
+  answers \V{FBJ@m4@intersect}\pct{} of intersect questions, below \FJ's \V{FJ@m4@intersect}\pct. The post-hoc
+  split in Table~\ref{tab:joinsplit} shows why. In \FBJ, the joins it was trained on are answered much worse when
+  asked directly: \V{js@FBJ@m4@intersect@direct_covered}\pct{} on covered intersect questions, against
+  \V{js@FJ@m4@intersect@direct_covered}\pct{} in \FJ. The gold plan, in turn, uses only the index. Even a reasoner
+  that picked the better strategy for every question would reach only \V{js@FBJ@m4@intersect@either}\pct{} (the
+  ``either'' column). So with these reasoners, the index's tokens are better spent on more joins for intersect
+  questions. We record H6 as failed, as pre-registered. Two cautions: this is one seed, and why backward cards
+  interfere with direct join answers has not been examined.
+\item \textbf{\FB's shared accuracy depends on one query wording of one relation.} All shared test questions go
+  through the backward list of \texttt{works\_at}. Which query wording of that list transfers from training
+  differs by seed (Table~\ref{tab:bwdseed}): ``Give every person whose employer is X'' is recalled exactly from
+  rarely to mostly, and shared accuracy follows it, from \V{FB@m1@shared@min}\pct{} to \V{FB@m1@shared@max}\pct.
+  The \FB{} band in Figure~\ref{fig:crossover} is wide for this reason. \FBJ's high shared result at $m=4$
+  (\V{FBJ@m4@shared}\pct) lies inside that band and is not evidence for joins. Shared is effectively a
+  single-relation measurement; a generator that spreads shared questions over relations would make it a better
+  one (decision for the author).
+\item \textbf{C2's counting half holds, but not for the reason the spec assumed.} The join cost in units of the
+  index rises with world size ($m$ for 90\% coverage: \V{cost@smoke@m_uniform_90}, \V{cost@tiny@m_uniform_90},
+  \V{cost@small@m_uniform_90}), so H7's counting criterion is not met. The \emph{number} of join-able
+  compositions grows only linearly with facts (\V{cost@smoke@comp_per_fact}, \V{cost@tiny@comp_per_fact},
+  \V{cost@small@comp_per_fact} per fact). What grows is the length of each join answer: \V{cost@smoke@tok_per_comp},
+  \V{cost@tiny@tok_per_comp} and \V{cost@small@tok_per_comp} tokens per composition, because popular values gather
+  more subjects in bigger worlds. The index's cost per fact stays flat (\V{cost@smoke@dB_per_fact},
+  \V{cost@tiny@dB_per_fact}, \V{cost@small@dB_per_fact} tokens), even though its lists also grow. That is because
+  a backward card lists each subject once per value, while a join answer repeats that list for every composition
+  that uses it. In this generator, joins scale worse through list length, not through a quadratic number of
+  combinations. Oracle joins for a fixed test set do not grow with the world.
+\item \textbf{Trained C2 is not decided yet.} On the smoke world \FJ{} at $m=2$ answers \V{smoke@FJ@m2@intersect}\pct{}
+  and \V{smoke@FJ@m2@shared}\pct{} against \FB's \V{smoke@FB@m1@intersect}\pct{} and \V{smoke@FB@m1@shared}\pct,
+  so $m^*_{\text{smoke}}$ is \V{mstar@smoke}. Larger $m$ does not exist there (see ``What ran''), so smoke cannot
+  give a finite $m^*$ above \V{cost@smoke@m_uniform_100}. A trained comparison across sizes needs the small world.
+\end{enumerate}

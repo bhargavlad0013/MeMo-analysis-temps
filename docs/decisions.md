@@ -106,3 +106,28 @@ These fill gaps the spec leaves open. Each is a config knob where that makes sen
     stand; the variant is labelled post hoc. H2's counter-criterion is met in v2 but confounded by unequal epochs
     (F stops after 2 epochs, others 6–9); the planned control is equal-epoch training of F. `docs/hypotheses.md`
     is not edited.
+23. **(2026-12-04) v3 setup (SPEC_v3_TMLR.md).** Hypotheses H5–H10 frozen in `docs/hypotheses_v3.md` at commit
+    b9689cc, before any v3 run. New config fields (`cards.join_budget_multiplier`, `train.fixed_epochs`) are
+    hash-neutral at their defaults, so v1/v2 run ids are unchanged (tested); each multiplier gets its own card
+    folder (`cards/<tokenizer>/m<m>/`). The v2 runs are the m = 1 points.
+    **F+B_rich (spec §4.4, B1/B2, H8) is not built:** the spec defines it as backward cards "rendered with every
+    A template (same number of phrasings per item as forward cards)", but F+B already does exactly that
+    (4 statement + 4 QA A templates for both forward and backward cards, `cards/backward.py`). A rich condition
+    would need new backward phrasings, i.e. a new condition beyond the spec; left to the author (STATUS.md).
+    **Queue order:** strict priority, but when a job's estimate would pass the deadline it is skipped and later,
+    smaller jobs may still run (they cannot delay a higher-priority job, which would not fit anyway); skipped
+    jobs stay in the plan and run next night (resumable).
+24. **(2026-12-04, after the first v3 night) Post-hoc diagnostics and two observations, reported as such.**
+    (a) `report/join_diag.py` (table `v3/join_split`): direct-reasoner accuracy on covered vs. uncovered set
+    questions, gold plan, and "either reasoner right", added because \FBJ{} lost to \FJ{} at m = 4 (H6's
+    counter-criterion met). The "either" column bounds a per-question strategy choice; no such reasoner exists
+    and none was added. (b) `diag_bwd_seed` (kill test v2): \FB{} per seed, shared accuracy next to the weakest
+    backward query wordings, added because \FB{} shared ranged 49.5–97.5 over three seeds. Observation: all 200
+    shared test questions use the `works_at` backward list (question generator), so shared is effectively a
+    one-relation measurement; changing the generator would change the test set and is left to the author.
+    (c) Smoke world, \FJ{} at m = 4 and m = 8 (C1e, C1f) cannot be built: the whole uniform join pool costs
+    3.3 ΔB there, so the card builder's ±2% budget check fails (rc = 1, logged). Not changed: capping \FJ{} at
+    the full pool would be a new rule. (d) The counting analysis shows join-able compositions grow linearly
+    with facts in this generator (≈2 per fact); the rising join/index ratio comes from longer join answers.
+    The paper skeleton's "N² compositions" sentence is replaced by the measured statement.
+    `docs/hypotheses_v3.md` is not edited; H6 is recorded as failed.

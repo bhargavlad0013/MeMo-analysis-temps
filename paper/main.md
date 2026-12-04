@@ -1,138 +1,134 @@
-# Index, Don't Join: Forward and Backward Memory Cards Plus a Reasoner as a Substitute for Cross-Document Training Data
+# Index, Don't Join: How to Spend a Synthetic-Data Budget When a Reasoner Queries a Trained Memory
 
 <!--
-Paper skeleton (SPEC.md §8). Rules:
+Paper skeleton (SPEC_v3_TMLR.md §8). The author writes the final prose. Rules:
 - Never type a number by hand. Numbers enter only through {{table:...}} / {{fig:...}} tokens, which
-  `ixmem paper` replaces with files written by `ixmem report` from results/runs/*.
-- Cite only keys in paper/refs.bib, as [@key].
-- `ixmem paper` renders this file to paper/main.filled.md; edit this file, not the filled one.
+  `ixmem paper` replaces with files written by `ixmem report` / `ixmem analyze-cost` from results/.
+  A token "fig:v3/name" (in double braces) takes results/figures/v3/name.png; plain names are the v1 kill test.
+- Cite only keys in paper/refs.bib, as [@key]. Every characterisation of a cited paper is marked
+  TODO-verify until the author has checked it against the paper.
+- No claim beyond the evidence. Claims C1-C4 and their kill conditions are fixed in SPEC_v3_TMLR.md §3.3 and
+  pre-registered in docs/hypotheses_v3.md (H5-H10).
 -->
 
-## 1. Abstract
+## Abstract
 
-TODO after results. One paragraph: question, setting (fictional world, matched token budget), what the
-kill test showed, how well the error model predicted it, and what remains (real data).
+TODO (author, after results). One paragraph: the decision practitioners face, the controlled setting, the
+crossover result and how it moves with corpus size, what the memory taught us, limits.
 
-## 2. Introduction
+## 1. Introduction
 
-*Intent:* motivate the question in five steps.
+*Intent:* one question, a small set of claims.
 
-- Trained memories (models that store a corpus in their weights) need training data that connects facts
-  across documents, or they fail at multi-hop questions [@memo; @entigraph; @activereading].
-- That cross-document ("join") data grows with pairs of facts, so it is expensive to make and to train on.
-- MeMo builds it from question-derived groups of documents [@memo]. TODO: describe MeMo's grouping
-  precisely after re-reading the paper (see `realdata/README.md`).
-- Databases do not precompute joins: they build indexes (forward and backward) and join at query time.
-- Our question: at a matched training budget, can forward + backward cards plus a reasoner that queries
-  the memory replace join cards? And can a simple error model predict where it cannot?
-- Three findings planned: (1) real data, question-derived vs automatic grouping (next phase);
-  (2) substitution on a fictional world (this draft); (3) backward cards from real documents (next phase).
+- Systems that turn a corpus into model weights (synthetic continued pretraining, corpus-as-model systems)
+  spend a synthetic-data budget on single facts and on cross-document combinations [@memo; @entigraph;
+  @activereading; @synthesizeongraph; @afcs; @cartridges]. TODO-verify each characterisation.
+- Cross-document ("join") data grows with combinations of facts; MeMo builds it from each question's evidence
+  documents [@memo]. TODO-verify the grouping details against the paper (see `realdata/README.md`).
+- Databases do not materialise joins: they keep forward and backward indexes and join at query time.
+- **Question.** When a reasoner queries a trained memory, how should a fixed synthetic-data budget be split
+  between an index (forward and backward facts) and joins (cross-document combinations), and how does the
+  best split change as the corpus grows?
+- **Claims.** C1 crossover (index first, joins on top); C2 the join budget needed grows faster than the index
+  with corpus size; C3 most remaining index error is phrasing transfer; C4 the ordering survives real facts.
+  Each claim: one figure, one stated kill condition.
 
-TODO: tighten once results exist.
+## 2. Related work
 
-## 3. Related work
-
-*Intent:* four short paragraphs; cite only `refs.bib`. TODO: check each one-line characterization against
-the paper before submission.
+*Intent:* four short paragraphs; cite only `refs.bib`.
 
 **Synthetic data for knowledge injection.** Rewriting a corpus into many synthetic training documents to
 teach a model its facts: synthetic continued pretraining [@entigraph], active reading [@activereading],
 graph-based synthesis [@synthesizeongraph], atomic-fact-conditioned synthesis [@afcs], and MeMo [@memo].
-TODO: one sentence on how each relates to join data.
+TODO-verify each; one sentence on how each spends budget on combinations.
 
 **Limits of in-weight composition and the reversal curse.** Models that know A→B often cannot answer B→A
 [@reversetraining], and composing two stored facts without writing out the intermediate step is unreliable
 [@twohoplatent; @grokked; @multihopexposure]. These motivate backward cards and an explicit reasoner.
-TODO: verify the claims attributed to each.
+TODO-verify the claims attributed to each.
 
 **Corpus-as-model systems.** Storing a corpus in trained parameters or compact trained representations
-instead of retrieving text at query time [@memo; @cartridges]; the trade-off between memorizing and
-retrieving [@memorizeorretrieve]. TODO.
+instead of retrieving text at query time [@memo; @cartridges]; the trade-off between memorising and
+retrieving [@memorizeorretrieve]. TODO-verify.
 
 **Capacity.** How many facts a model of a given size can store [@capacity33] and how parameter-efficient
-fine-tuning stores them [@howloraremembers]; relevant because forward + backward cards cost capacity too.
-TODO.
+fine-tuning stores them [@howloraremembers]; relevant because the index costs capacity too. TODO-verify.
 
-## 4. Setting
+## 3. Setting
 
-*Intent:* define the objects precisely.
-
-- **Facts**: (subject, relation, object) triples of a generated world.
-- **Cards**: *forward* (one fact, subject → object), *backward* (one relation value → the full sorted list of
-  subjects), *join* (a composition of facts: chain, intersection, shared-value). Each card is rendered from
-  training templates (set A); queries and test questions use a disjoint template set (B).
-- **Reasoner**: answers a question by sending single-hop queries to the memory. The oracle reasoner executes
-  the gold plan; the direct reasoner asks the whole question at once.
-- **Turn budget** T: the maximum number of memory calls per question.
-- **Cost**: training tokens per epoch, counted with the memory's tokenizer; card counts and generator calls
-  are reported alongside.
-
-## 5. A simple error model
-
-*Intent:* state the prediction before the results. A question with a forward and b backward memory steps is
-answered correctly by the oracle reasoner with probability ≈ p_f^a · p_i^b, where p_f is single-hop forward
-accuracy and p_i backward (exact-set) accuracy; we use the measured probe accuracy of each step's own relation
-and, for backward steps, its list-length bin. Second prediction: p_i falls with list length, so questions
-that touch popular values are harder. TODO: write the per-question product formally.
-
-## 6. Experiments
-
-*Intent:* everything needed to reproduce.
-
-- **World**: generated people, cities, companies, universities, instruments and countries; Zipf value
-  popularity (configs/world/tiny.yaml).
-- **Conditions**: F, F+B, F+J (uniform joins), F+J_oracle (joins for exactly the test compositions; a labelled
-  upper bound, not a method), matched in training tokens within ±2%.
+- Generated fictional world (three sizes); facts, relations, Zipf-distributed popularity.
+- Cards: forward, backward (index), join; training templates (set A) disjoint from query templates (set B).
+- Conditions F, F+B, F+J (uniform), F+J_oracle (labelled upper bound), F+B+J (hybrid).
+- Budget unit: training tokens per epoch; ΔB = cost of the backward cards; join budget = m · ΔB.
+- Reasoners: gold plan, filter plan, direct. Training rule: every card kind to 95% on training phrasing.
+- Leakage controls (question phrasings and compositions never in training cards; tested).
 
 {{table:budget}}
 
-- **Leakage controls**: disjoint template sets; no test question text inside any card; join sampling cannot
-  read the test set (enforced by an import test); dev and test share no composition.
-- **Memory**: SmolLM2-135M full fine-tune, early stopping on a train-phrasing probe.
-- **Reasoners**: oracle vs direct, T = 1..4.
+## 4. A counting view of cost
 
-## 7. Results
+*Intent:* one modest proposition. An index of N facts costs O(N) tokens (each fact appears once in a forward and
+once in a backward card) and answers a k-step question with k lookups. A join answer repeats a whole backward list
+for every composition that uses it, so join tokens grow with the sum over values of (subjects per value)², which
+grows faster than N when popularity is skewed. In our generator the *number* of compositions grows only linearly
+with N; the growth is in answer length (measured below; decisions.md entry 24). TODO (author): state and prove the
+proposition in this form, not as "N² pairs". The measured costs:
 
-*Intent:* report what the figures show; interpretation limited to the data.
+{{table:v3/cost_analysis}}
 
-{{fig:killtest}}
+{{fig:v3/cost_vs_world}}
 
-{{table:killtest}}
+## 5. Results
 
-{{fig:killtest_direct}}
+### 5.1 C1: the crossover (tiny world)
 
-{{fig:turns}}
+{{fig:v3/crossover_tiny}}
 
-{{fig:probe_listlen}}
+{{table:v3/crossover_tiny}}
 
-{{table:probes}}
+Why the hybrid (F+B+J) does not add joins on top of the index (post hoc):
 
-{{fig:error_model}}
+{{table:v3/join_split}}
 
-{{table:error_model}}
+### 5.2 C2: corpus size
 
-{{table:attribution}}
+{{fig:v3/crossover_vs_world}}
 
-{{table:summary}}
+### 5.3 C3: phrasing
 
-{{table:summary_direct}}
+{{fig:v3/phrasing}}
 
-TODO: one paragraph per hypothesis in `docs/hypotheses.md` (H1–H4), stating supported / not supported
-against its pre-registered criterion.
+{{table:killtest2/diag_templates_bwd}}
 
-## 8. Limitations
+{{table:killtest2/diag_bwd_seed}}
 
-- Fictional world: clean, template-generated facts; real text is noisier.
-- Oracle reasoner: executes gold plans, so it isolates memory errors but overstates what a learned reasoner
-  would achieve; the LLM reasoner is future work.
-- Small models (≤ 0.5B parameters) and a small world.
-- Greedy decoding with a fixed output cap: very long backward lists cannot be emitted in full (truncations are
-  counted in metrics.json).
-- Real data still to come.
+### 5.4 C4: real facts
 
-## 9. Next steps
+Phase C (2WikiMultiHopQA gold evidence triples). Not run yet.
 
-- Finding 1 on real data: rebuild MeMo's cross-document step on MuSiQue with question-derived vs automatic
-  grouping (`realdata/README.md`).
-- Finding 3: extract facts from documents and invert them into backward cards (`realdata/backward_cards.md`).
-- LLM reasoner behind the same memory interface (`src/ixmem/reasoner/llm_api.py`).
+### 5.5 Controls
+
+Equal epochs (H9) and seeds; pre-registered checks:
+
+{{table:v3/hypotheses_v3}}
+
+## 6. What we learned about the memory
+
+- Long backward lists are learnable by a 135M model once trained to convergence ({{table:killtest2/probes_A}}).
+- List errors are all-or-nothing ({{table:killtest2/diag_shared}}).
+- The phrasing gap is concentrated in a few query wordings, which the model maps to the wrong relation
+  ({{table:killtest2/diag_templates}}).
+
+## 7. Limitations
+
+Fictional world; oracle (gold) plans; one small model; two to three seeds (one above m = 1 so far); real data
+limited (Phase C). All shared test questions use one relation (`works_at`). No reasoner combines joins with index
+lookups in one answer.
+
+## Appendix
+
+- Full tables per experiment ({{table:killtest2/summary}}, {{table:killtest2/filter}}).
+- Per-run compute ({{table:killtest2/timings}}).
+- Hypotheses and counter-criteria (docs/hypotheses.md, docs/hypotheses_v3.md).
+- Reproduction commands (README.md).
+- v1 kill test, for the record: {{table:killtest}} {{fig:killtest}}

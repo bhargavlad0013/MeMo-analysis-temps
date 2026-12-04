@@ -43,8 +43,9 @@ def _header(h: str) -> str:
     return "".join(f"${x}$" if re.fullmatch(r"p_[fi]", x) else tex_escape(x) for x in parts)
 
 
-def md_table_to_latex(md: str) -> str:
-    """A markdown table (+ trailing note line) -> booktabs tabular wrapped in a resizebox."""
+def md_table_to_latex(md: str, long: bool = False) -> str:
+    """A markdown table (+ trailing note line) -> booktabs tabular wrapped in a resizebox, or (long=True) a
+    page-breaking longtable with the header repeated on every page."""
     lines = [ln for ln in md.strip().splitlines() if ln.strip()]
     rows = [ln for ln in lines if ln.lstrip().startswith("|")]
     note = " ".join(ln.strip() for ln in lines if not ln.lstrip().startswith("|"))
@@ -55,11 +56,19 @@ def md_table_to_latex(md: str) -> str:
     ]
     header, body = cells[0], cells[1:]
     spec = "l" * min(2, len(header)) + "r" * (len(header) - min(2, len(header)))
-    out = [r"\resizebox{\linewidth}{!}{%", rf"\begin{{tabular}}{{{spec}}}", r"\toprule"]
-    out.append(" & ".join(rf"\textbf{{{_header(h)}}}" for h in header) + r" \\")
-    out.append(r"\midrule")
+    head = " & ".join(rf"\textbf{{{_header(h)}}}" for h in header) + r" \\"
+    if long:
+        out = [rf"\begin{{longtable}}{{{spec}}}", r"\toprule", head, r"\midrule", r"\endhead"]
+    else:
+        out = [
+            r"\resizebox{\linewidth}{!}{%",
+            rf"\begin{{tabular}}{{{spec}}}",
+            r"\toprule",
+            head,
+            r"\midrule",
+        ]
     out += [" & ".join(tex_escape(c) for c in r) + r" \\" for r in body]
-    out += [r"\bottomrule", r"\end{tabular}}"]
+    out += [r"\bottomrule", r"\end{longtable}" if long else r"\end{tabular}}"]
     if note:
         out.append(rf"\par\smallskip{{\footnotesize {tex_escape(note)}}}")
     return "\n".join(out) + "\n"
@@ -202,11 +211,55 @@ def build_defs(runs: list[dict], prefix: str = "") -> list[str]:
     return defs
 
 
-def build_macros(groups: dict[str, list[dict]]) -> str:
+def v3_defs(runs: list[dict], cost_rows: list[dict]) -> list[str]:
+    """`v3:` numbers across experiments: best reasoner per (condition, m, type), coverage, compute, m*, cost."""
+    from ixmem.report import v3
+
+    defs: list[str] = []
+    pts = v3.points(runs)
+    for (w, c, mm), ms in pts.items():
+        if c not in COND_KEY:
+            continue
+        k = f"v3:{'' if w == 'tiny' else w + '@'}{COND_KEY[c]}@m{mm:g}"
+        for t in ("intersect", "shared", "chain2", "chain3"):
+            b = v3.best(ms, t)
+            if b:
+                defs += [_def(f"{k}@{t}", _p(b["mean"])), _def(f"{k}@{t}@min", _p(b["min"])),
+                         _def(f"{k}@{t}@max", _p(b["max"])), _def(f"{k}@{t}@r", v3.R_LABEL[b["reasoner"]])]  # fmt: skip
+        cp = v3.compute(ms)
+        defs += [_def(f"{k}@cov", _p(cp["coverage"])), _def(f"{k}@epochs", f"{cp['epochs']:.1f}"),
+                 _def(f"{k}@ttok", f"{cp['total_tokens'] / 1e6:.2f}"), _def(f"{k}@seeds", str(len(ms)))]  # fmt: skip
+    for r in cost_rows:
+        w = r["world"]
+        defs += [_def(f"v3:cost@{w}@{key}", f"{float(r[key]):.1f}") for key in
+                 ("m_uniform_50", "m_uniform_90", "m_uniform_100", "m_oracle")]  # fmt: skip
+        defs += [_def(f"v3:cost@{w}@dB", f"{int(r['dB']):,}".replace(",", "{,}")),
+                 _def(f"v3:cost@{w}@facts", f"{int(r['facts']):,}".replace(",", "{,}"))]  # fmt: skip
+        n_facts, n_comp = int(r["facts"]), int(r["pool_compositions"])
+        defs += [_def(f"v3:cost@{w}@comp_per_fact", f"{n_comp / n_facts:.1f}"),
+                 _def(f"v3:cost@{w}@tok_per_comp", f"{float(r['pool_tokens']) / n_comp:.0f}"),
+                 _def(f"v3:cost@{w}@dB_per_fact", f"{int(r['dB']) / n_facts:.0f}")]  # fmt: skip
+        mstar, mmax = v3.crossover_m(pts, w)
+        if mmax is not None:
+            defs.append(_def(f"v3:mstar@{w}", f"{mstar:g}" if mstar else f"$>{mmax:g}$"))
+    from ixmem.report.join_diag import fmt_pct, join_split
+    from ixmem.report.v3_figs import TINY_JOIN_EXPS
+
+    for (c, mm, t), by in join_split([m for m in runs if m["exp"] in TINY_JOIN_EXPS]).items():
+        defs += [_def(f"v3:js@{COND_KEY[c]}@m{mm:g}@{t}@{col}", fmt_pct(v)) for col, v in by.items()]
+    lab = {True: "yes", False: "no", None: "not testable yet", "yes": "yes (partial data)"}
+    for c in v3.check_v3(pts, cost_rows):
+        defs.append(_def(f"v3:counter@{c['id']}", lab[c["met"]]))
+    return defs
+
+
+def build_macros(groups: dict[str, list[dict]], cost_rows: list[dict] | None = None) -> str:
     """Accessors + definitions for every experiment (v1 kill test unprefixed, others `<exp>:`)."""
     defs: list[str] = []
     for exp, runs in sorted(groups.items()):
         defs += build_defs(runs, "" if exp == "killtest" else f"{exp}:")
+    if cost_rows or any(e.startswith("v3_") for e in groups):
+        defs += v3_defs([m for rs in groups.values() for m in rs], cost_rows or [])
     accessors = r"""% generated by `ixmem latex` from results/runs/*/metrics.json -- do not edit by hand
 \newcommand{\getnum}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\textbf{??}\fi}
 \newcommand{\res}[3]{\getnum{res@#1@#2@#3}}            % mean accuracy (%), T=4: cond, type, reasoner
@@ -228,6 +281,7 @@ def build_macros(groups: dict[str, list[dict]]) -> str:
 \newcommand{\counterof}[1]{\getnum{counter@#1}}
 \newcommand{\num}[1]{\getnum{#1}}
 \newcommand{\X}[2]{\getnum{#1:#2}}  % number of another experiment
+\newcommand{\V}[1]{\getnum{v3:#1}}  % v3 cross-experiment number (best reasoner, cost, m*)
 """
     return accessors + "\n".join(defs) + "\n"
 
@@ -243,8 +297,10 @@ def write_latex_inputs(runs_dir: Path, results_dir: Path, latex_dir: Path, paper
             shutil.rmtree(folder)
     gen.mkdir(parents=True)
     written = [gen / "macros.tex"]
-    (gen / "macros.tex").write_text(build_macros(groups), encoding="utf-8")
-    for exp in groups:
+    from ixmem.report.v3_figs import read_cost
+
+    (gen / "macros.tex").write_text(build_macros(groups, read_cost(results_dir)), encoding="utf-8")
+    for exp in [*groups, "v3"]:  # v3: cross-experiment tables and figures (results/{tables,figures}/v3)
         (gen / "tables" / exp).mkdir(parents=True, exist_ok=True)
         (figs / exp).mkdir(parents=True, exist_ok=True)
         for md in sorted((results_dir / "tables" / exp).glob("*.md")):
@@ -259,7 +315,7 @@ def write_latex_inputs(runs_dir: Path, results_dir: Path, latex_dir: Path, paper
         rows = [ln for ln in timings.read_text(encoding="utf-8").splitlines() if ln.startswith("|")]
         if len(rows) > 2:
             (gen / "tables" / "experiment_timings.tex").write_text(
-                md_table_to_latex("\n".join(rows)), encoding="utf-8"
+                md_table_to_latex("\n".join(rows), long=True), encoding="utf-8"
             )
     shutil.copy2(paper_dir / "refs.bib", latex_dir / "refs.bib")
     written.append(latex_dir / "refs.bib")

@@ -24,7 +24,7 @@ def template_key(prompt: str) -> str:
     body = prompt[3:] if prompt.startswith("Q: ") else prompt
     first, _, rest = body.partition(" ")
     rest = re.sub(r"\b[A-Z][a-z]+\b", "X", rest)
-    rest = re.sub(r"X(?: X)+", "X", rest)
+    rest = re.sub(r"X(?: X)+", "X", rest).replace("the X", "X")
     return f"Q: {first} {rest}"
 
 
@@ -32,7 +32,9 @@ def _etype(entity_id: str) -> str:
     return entity_id.rsplit("_", 1)[0]
 
 
-def template_split(runs: list[dict]) -> dict[tuple[str, str], dict[str, list[tuple[float, float]]]]:
+def template_split(
+    runs: list[dict], kind: str = "fwd"
+) -> dict[tuple[str, str], dict[str, list[tuple[float, float]]]]:
     """(relation, template) -> condition -> per-seed (accuracy, wrong-type share of wrong answers)."""
     out: dict[tuple[str, str], dict[str, list[tuple[float, float]]]] = defaultdict(lambda: defaultdict(list))
     for m in runs:
@@ -41,9 +43,13 @@ def template_split(runs: list[dict]) -> dict[tuple[str, str], dict[str, list[tup
             continue
         cells: dict[tuple[str, str], list[tuple[bool, bool]]] = defaultdict(list)
         for r in read_jsonl(path):
-            if r["side"] != "B" or r["kind"] != "fwd":
+            if r["side"] != "B" or r["kind"] != kind:
                 continue
-            wrong_type = not r["correct"] and any(_etype(p) != _etype(r["gold"][0]) for p in r["parsed"])
+            wrong_type = (
+                not r["correct"]
+                and bool(r["gold"])
+                and any(_etype(p) != _etype(r["gold"][0]) for p in r["parsed"])
+            )
             cells[(r["relation"], template_key(r["prompt"]))].append((r["correct"], wrong_type))
         for key, v in cells.items():
             n_wrong = sum(not c for c, _ in v)
@@ -53,13 +59,14 @@ def template_split(runs: list[dict]) -> dict[tuple[str, str], dict[str, list[tup
     return out
 
 
-def template_split_table(runs: list[dict]) -> str:
-    split = template_split(runs)
+def template_split_table(runs: list[dict], kind: str = "fwd") -> str:
+    """kind="fwd": only templates below MAX_ACC_SHOWN somewhere; kind="bwd": every template (exact-set match)."""
+    split = template_split(runs, kind)
     conds = conditions_present(runs)
     rows = []
     for (rel, tpl), by_c in sorted(split.items()):
         accs = {c: mean(a for a, _ in v) for c, v in by_c.items()}
-        if not accs or min(accs.values()) >= MAX_ACC_SHOWN:
+        if not accs or (kind == "fwd" and min(accs.values()) >= MAX_ACC_SHOWN):
             continue
         cells = []
         for c in conds:
@@ -75,12 +82,40 @@ def template_split_table(runs: list[dict]) -> str:
         + " | ".join("---" for _ in conds)
         + " |"
     )
+    what = "Forward" if kind == "fwd" else "Backward (exact-set)"
+    shown = (
+        f" Only templates where some condition is below {100 * MAX_ACC_SHOWN:.0f}% are shown."
+        if kind == "fwd"
+        else " Conditions without backward cards are near 0 by construction."
+    )
     note = (
-        f"\n\nForward probe accuracy (%) per query-phrasing template, mean over seeds; in brackets, the share (%) of "
-        f"wrong answers naming an entity of the wrong type (e.g. a person for a university). Only templates where "
-        f"some condition is below {100 * MAX_ACC_SHOWN:.0f}% are shown."
+        f"\n\n{what} probe accuracy (%) per query-phrasing template, mean over seeds; in brackets, the share (%) "
+        f"of wrong answers naming an entity of the wrong type (e.g. a person for a university).{shown}"
     )
     return head + "\n" + "\n".join(rows) + note + "\n"
+
+
+def bwd_by_seed_table(runs: list[dict], condition: str = "F+B") -> str:
+    """One row per seed of `condition`: shared accuracy (gold plan, T=4) and the backward-probe exact-set accuracy
+    of every query template that is below MAX_ACC_SHOWN in at least one seed."""
+    rs = sorted((m for m in runs if m["condition"] == condition), key=lambda m: m["seed"])
+    per = [{k: v[condition][0][0] for k, v in template_split([m], "bwd").items()} for m in rs]
+    weak = sorted({k for p in per for k, a in p.items() if a < MAX_ACC_SHOWN})
+    if not rs or not weak:
+        return ""
+    head = "| seed | shared (gold plan) | " + " | ".join(f"{r}: {t[3:]}" for r, t in weak) + " |"
+    sep = "| --- | --- | " + " | ".join("---" for _ in weak) + " |"
+    rows = [
+        f"| {m['seed']} | {100 * m['accuracy']['shared']['oracle']['4']['acc']:.1f} | "
+        + " | ".join(f"{100 * p[k]:.0f}" if k in p else "-" for k in weak) + " |"
+        for m, p in zip(rs, per, strict=True)
+    ]  # fmt: skip
+    note = (
+        f"\n\n{condition}, one row per seed: shared-question accuracy and the backward-probe exact-set accuracy "
+        f"(%) of each query phrasing that is below {100 * MAX_ACC_SHOWN:.0f}% in some seed. Every other backward "
+        "phrasing is above that in every seed.\n"
+    )
+    return head + "\n" + sep + "\n" + "\n".join(rows) + note
 
 
 def shared_calibration(runs: list[dict]) -> dict[str, list[tuple[float, float, float]]]:

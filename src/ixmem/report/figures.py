@@ -209,7 +209,9 @@ def make_report(runs_dir: Path, out_dir: Path) -> list[Path]:
             ("filter", tables.filter_table(exp_runs)),
             ("error_model_v2", tables.error_model_v2_table(exp_runs)),
             ("diag_templates", diagnostics.template_split_table(exp_runs)),
+            ("diag_templates_bwd", diagnostics.template_split_table(exp_runs, "bwd")),
             ("diag_shared", diagnostics.shared_calibration_table(exp_runs)),
+            ("diag_bwd_seed", diagnostics.bwd_by_seed_table(exp_runs)),
         ):
             if md:
                 tabs[name] = md
@@ -220,4 +222,7 @@ def make_report(runs_dir: Path, out_dir: Path) -> list[Path]:
             p = tdir / f"{name}.md"
             p.write_text(md, encoding="utf-8")
             written.append(p)
+    from ixmem.report.v3_figs import make_v3_report
+
+    written += make_v3_report(runs, out_dir)
     return written

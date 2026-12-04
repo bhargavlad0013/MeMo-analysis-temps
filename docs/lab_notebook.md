@@ -139,3 +139,24 @@ What's next (not run tonight): the `grid` config (remote), the LLM reasoner, rea
 - Review's mentor oddity: only v1 F+J seed 1; gone in v2. New one: "What is the alma mater of X?" fails for
   studied_at in long-trained runs (answers a person); the other studied_at phrasing is ~100% (`diag_templates`).
 - F+J_oracle shared (gold plan) differs strongly between seeds; not explained yet.
+
+## 2026-12-04 — v3 first night (budget multiplier, equal-epoch control, counting view)
+
+- Setup before any run: hypotheses H5–H10 frozen at b9689cc; v3 code 57f2b59 (snapshot used by the queue).
+- Queue `bash scripts/overnight_v3.sh 09:10`, 02:21–08:54, then analyze-cost, report, paper, latex (auto commit
+  2b82ef3). Ran: A1a/b (F, 6 epochs, s0/s1), A2–A7 (m = 2 and 4: F+J_oracle, F+J, F+B+J, s0), B3a/b (kill test v2
+  F and F+B seed 2), C1a–d (smoke m = 1 F/F+B/F+J, m = 2 F+J). Skipped by deadline: A8 (m = 8, est. 100+ min each),
+  B3c/d, B4a–f. Failed: C1e/f (smoke F+J at m = 4/8: the whole join pool is only 3.3 ΔB; budget check, rc = 1).
+  Training took 26–51 min per tiny run (F+B+J at m = 4 the longest). Per-job times: `docs/experiment_timings.md`.
+- Checks: stop reasons as intended (`fixed_epochs` for A1, 6 epochs; all-kinds target for the rest); F+J_oracle
+  at m = 2 covers 100% of test compositions, as the counting analysis predicted (1.9 ΔB needed).
+- Results (report §v3, numbers from macros): H9 holds (F at 6 epochs ≥ F+B on chains). H5 holds (F+J at m ≤ 2 well
+  below F+B). Trained crossover m* = 4 on tiny (set-type mean), driven by intersect; shared joins still far behind.
+  H6 counter-criterion met: F+J beats F+B+J at m = 4 on intersect. H7 counting half holds (3.0 / 4.7 / 7.8).
+- Suspicious-result checks: (1) F+B shared 49.5 / 59 / 97.5 over seeds → every shared test question uses the
+  works_at list and the "Give every person whose employer is X" wording transfers in some seeds and not others
+  (`diag_bwd_seed`). (2) F+B+J loses to F+J → post-hoc `join_split`: F+B+J answers its own covered intersect joins
+  directly far worse than F+J does; even "either reasoner" stays below F+J. Not a scoring bug: covered/uncovered
+  split recomputed from card files and predictions, coverage matches the build-time numbers.
+- Counting view surprise: compositions per fact are flat (≈2); join tokens per composition grow (44 → 59 → 92)
+  because answers are longer lists in bigger worlds. Paper §4 sentence about N² replaced (decision 24).

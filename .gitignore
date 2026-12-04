@@ -42,3 +42,5 @@ results/logs/
 
 # LaTeX build artifacts (the PDF is copied to the project root)
 latex/build/
+results/checks/
+.queue_snapshot/

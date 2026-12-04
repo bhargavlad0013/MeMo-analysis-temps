@@ -1,6 +1,7 @@
 % Prose interpretation of kill test v2, written after the runs (numbers only via macros).
-All \X{killtest2}{nruns} runs (4 conditions $\times$ 2 seeds) finished overnight, \X{killtest2}{traintotal}\,h of
-training in total. Every run stopped because \emph{all} its card kinds reached 95\% on the train-phrasing probe,
+All \X{killtest2}{nruns} runs finished, \X{killtest2}{traintotal}\,h of training in total: 4 conditions $\times$
+2 seeds on December 3, plus a third seed of \F{} and \FB{} on December 4 (the third seed of \FJ{} and \FJo{} did not
+fit in the night). Averages below are over the seeds each condition has. Every run stopped because \emph{all} its card kinds reached 95\% on the train-phrasing probe,
 not because of the plateau rule or the cap: \F{} after \X{killtest2}{epochs@F@0} epochs, \FB{} after
 \X{killtest2}{epochs@FB@0}, \FJ{} after \X{killtest2}{epochs@FJ@0} and \X{killtest2}{epochs@FJ@1}, \FJo{} after
 \X{killtest2}{epochs@FJo@0} and \X{killtest2}{epochs@FJo@1} (seed~0 and seed~1). Under training phrasing \FB{} now
@@ -45,8 +46,9 @@ and by a few oracle chain answers that were still scored correct.
   \FB{}, so $|\F - \FB| > 5$ points. But \F{} has only forward cards, reaches 95\% after
   \X{killtest2}{epochs@F@0} epochs and stops, while \FB{} trains for \X{killtest2}{epochs@FB@0}; forward recall
   under training phrasing is \X{killtest2}{pf@F@A}\pct{} for \F{} against \X{killtest2}{pf@FB@A}\pct{} for \FB.
-  Equal-epoch training is needed before this counts against H2 (Section~\ref{sec:next}). We record it as met, as
-  the pre-registration requires.
+  Equal-epoch training is needed before this counts against H2. We record it as met, as the pre-registration
+  requires. \emph{Resolved on December 4} (Section~\ref{sec:v3}, H9): \F{} trained for 6 epochs matches or beats
+  \FB{} on chains, so the gap was an epoch artefact.
 \item \textbf{H3's counter-criterion is met: list length no longer matters.} With query phrasing, \FB's
   exact-set backward accuracy is \X{killtest2}{pi@FB@B@1}\pct{} for single-name lists and
   \X{killtest2}{pi@FB@B@16+}\pct{} for lists of 16 or more, with no downward trend. The v1 decline with length
@@ -62,7 +64,8 @@ and by a few oracle chain answers that were still scored correct.
 \item \textbf{Unexplained seed variance.} \FJo{} shared questions with the gold plan range from
   \X{killtest2}{resmin@FJo@shared@oracle}\pct{} to \X{killtest2}{resmax@FJo@shared@oracle}\pct{} across seeds. The
   coverage split shows no covered/uncovered difference for the gold plan, so this is not the join cards answering
-  covered questions; it has not been investigated further.
+  covered questions; it has not been investigated further. \FB's shared accuracy also varies a lot across seeds;
+  that one is explained in Section~\ref{sec:v3} (one query wording of one relation).
 \end{enumerate}
 
 \begin{table}[H]

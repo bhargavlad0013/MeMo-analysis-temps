@@ -1,0 +1,11 @@
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrrr}
+\toprule
+\textbf{condition} & \textbf{seed} & \textbf{epochs} & \textbf{stop} & \textbf{train min} & \textbf{min/epoch} & \textbf{eval min} & \textbf{VRAM GB} \\
+\midrule
+F+J & 0 & 7 & target & 33.1 & 4.7 & 1.4 & 3.02 \\
+F+B+J & 0 & 8 & target & 43.2 & 5.4 & 2.5 & 3.01 \\
+F+J\_oracle & 0 & 9 & target & 41.4 & 4.6 & 1.7 & 3.03 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip{\footnotesize Per run: epochs trained, stop reason, training minutes, minutes per epoch (incl. probe), eval minutes, peak training VRAM (GB). Measured on the laptop GPU.}

@@ -1,0 +1,11 @@
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrr}
+\toprule
+\textbf{condition} & \textbf{tokens} & \textbf{ratio to B1} & \textbf{cards} & \textbf{generator calls} & \textbf{coverage \%} \\
+\midrule
+F+J & 393403 & 1.532 & 21352 & 0 & 75.6 \\
+F+B+J & 393880 & 1.533 & 20596 & 0 & 56.2 \\
+F+J\_oracle & 393406 & 1.532 & 20840 & 0 & 100.0 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip{\footnotesize Training tokens per epoch (memory tokenizer), ratio to B1 (= F+B), cards, generator calls, and coverage (\% of join-able test questions whose composition is in the join set; mean over seeds).}

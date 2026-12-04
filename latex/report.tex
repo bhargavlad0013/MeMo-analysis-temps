@@ -11,6 +11,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{longtable}
 \usepackage{xcolor}
 \usepackage{enumitem}
 \usepackage{caption}
@@ -62,6 +63,12 @@ conclusions: early stopping monitors forward facts only, so long backward lists 
 still above the best join result (\X{killtest2}{res@FJo@intersect@direct}\pct{} and
 \X{killtest2}{res@FJo@shared@direct}\pct); join cards win on the compositions they cover but cover only part of
 them. The H2 and H3 counter-criteria are met in v2; H2 is confounded by unequal training epochs.
+\emph{v3 (Section~\ref{sec:v3}):} giving joins $m$ times the index's extra cost, uniform joins match the index on
+set questions at about $m=\V{mstar@tiny}$ (one seed), close to the $\V{cost@tiny@m_uniform_90}$ a counting
+analysis predicts for 90\% coverage. That required multiple grows with corpus size in the counting analysis
+(\V{cost@smoke@m_uniform_90}, \V{cost@tiny@m_uniform_90}, \V{cost@small@m_uniform_90} on three world sizes),
+driven by longer join answers rather than more combinations. Adding joins on top of the index did not beat
+spending the same budget on joins alone (H6 failed), and equal-epoch training removes v2's H2 confound (H9 holds).
 \end{abstract}
 
 \tableofcontents
@@ -550,6 +557,8 @@ Table~\ref{tab:timings2}.
 \paragraph{Findings.} \input{findings_killtest2.tex}
 }{\emph{Pending: kill test v2 runs are queued overnight (scripts/overnight.sh).}}
 
+\input{v3.tex}
+
 %=====================================================================
 \section{Discussion and threats to validity}
 %=====================================================================
@@ -579,6 +588,15 @@ The evidence is still weak, for reasons that the next experiments must remove be
 \item \textbf{Decoding cap.} Long lists cannot be emitted in 96 tokens; the 16+ bin mixes memory and output-length
   failures.
 \item \textbf{Scale.} One small world, one 135M model, \num{nseeds} seeds, an oracle reasoner, templated text.
+\item \textbf{Shared questions measure one relation} (found December 4). Every shared test question goes
+  through the \texttt{works\_at} backward list, so shared accuracy mostly reflects whether one or two query
+  wordings of that list transfer. Seed spread is large for this reason (Table~\ref{tab:bwdseed}).
+\item \textbf{v3 points above $m=1$ have one seed.} The crossover ($m^*=\V{mstar@tiny}$) and the failed H6 rest on
+  single runs; second seeds are queued.
+\item \textbf{The reasoners cannot combine joins with the index.} A question is answered either by a plan over
+  forward and backward lookups or by one direct question. \FBJ{} is therefore judged by one strategy or the
+  other, never both. The post-hoc ``either'' column bounds what a per-question choice could add
+  (Table~\ref{tab:joinsplit}); for intersect it does not close the gap to \FJ.
 \end{enumerate}
 
 %=====================================================================
@@ -593,9 +611,15 @@ The evidence is still weak, for reasons that the next experiments must remove be
   \emph{Done December 3 as kill test v2 (Section~\ref{sec:followup}); it also covers the decoding-cap item below.}
 \item \textbf{Equal-epoch control} (laptop, $\approx$1\,h per seed): retrain \F{} for as many epochs as \FB{}
   (fixed epochs, same seeds), to settle whether H2's counter-criterion reflects backward cards helping chains or
-  just \F{} stopping earlier.
+  just \F{} stopping earlier. \emph{Done December 4: the gap was an epoch artefact (H9 holds).}
 \item \textbf{Phrasing transfer}: the gap between training and query phrasing is now the largest error source;
   test more A templates per fact, or report accuracy per query template (Table~\ref{tab:diagtpl2}).
+  \emph{Per-template tables done (Tables~\ref{tab:bwdtpl}, \ref{tab:bwdseed}); testing C3 needs new backward
+  training wordings, which is the author's decision.}
+\item \textbf{v3, remaining queue} (laptop, about one night): second seeds at $m=2$ and $m=4$, the third seed of
+  \FJ{} and \FJo{} at $m=1$, then $m=8$ (about 100 minutes per run). The queue resumes where it stopped.
+\item \textbf{Trained C2}: the crossover on the \texttt{small} world. On the laptop a single \FB{} run there is
+  roughly five times the tiny cost, so this is a remote (Kaggle/Colab) job.
 \item \textbf{More seeds} (3--5) for tighter ranges, and the \FBJ{} condition (backward plus joins).
 \item \textbf{Decoding cap ablation}: \texttt{max\_new\_tokens} large enough for the longest list, to separate memory
   failures from truncation in the 16+ bin.
@@ -674,12 +698,8 @@ Measured on the laptop (\num{gpu}, 4\,GB) so future runs can be planned. Per-run
 \end{table}
 \IfFileExists{generated/tables/experiment_timings.tex}{%
 Wall-clock log of every queued job (from \texttt{docs/experiment\_timings.md}, written by
-\texttt{scripts/overnight.sh}):
-\begin{table}[H]
-\centering\small
-\input{generated/tables/experiment_timings.tex}
-\caption{Queued jobs and their wall-clock duration.}
-\end{table}}{}
+the overnight scripts and the queue runner). Skipped jobs are listed with their estimate.\par
+{\scriptsize\setlength{\tabcolsep}{3pt}\input{generated/tables/experiment_timings.tex}}}{}
 
 %=====================================================================
 \section{Reproducing}
@@ -692,7 +712,9 @@ uv run ixmem run -c configs/exp/killtest.yaml --seed 1
 uv run ixmem report                             # summary.csv, figures, tables
 uv run ixmem paper                              # paper/main.filled.md
 uv run ixmem latex                              # this PDF
-bash scripts/overnight.sh 07:15 09:00            # kill test v2 queue (train, eval, report)
+bash scripts/overnight.sh 07:15 09:00   # kill test v2 queue
+uv run ixmem queue --plan configs/queue/v3.yaml --until 09:10 --dry-run
+bash scripts/overnight_v3.sh 09:10      # v3 queue (snapshot, runs, cost, report)
 \end{verbatim}
 
 \end{document}

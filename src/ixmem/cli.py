@@ -152,5 +152,55 @@ def latex(
         typer.echo(f"PDF: {lx.compile_pdf(Path('latex'), 'report', out_pdf)}")
 
 
+@app.command(name="analyze-cost")
+def analyze_cost(
+    worlds: str = typer.Option(
+        "smoke,tiny,small", help="comma-separated world names (configs/world/<name>.yaml)"
+    ),
+    model: Path = typer.Option(
+        Path("configs/model/smollm_135m.yaml"), help="model config (its tokenizer is used)"
+    ),
+    n_sample: int = typer.Option(2000, help="compositions sampled per join kind to estimate pool tokens"),
+) -> None:
+    """Counting analysis, no training: index tokens vs. join tokens for coverage, per world size."""
+    from ixmem.report.cost import analyze_cost as run
+
+    for p in run(
+        [f"configs/world/{w}.yaml" for w in worlds.split(",")], str(model), Path("results"), n_sample
+    ):
+        typer.echo(f"wrote {p}")
+
+
+@app.command()
+def queue(
+    plan: Path = typer.Option(
+        ..., "--plan", exists=True, dir_okay=False, help="queue YAML (jobs in priority order)"
+    ),
+    until: str = typer.Option("09:00", help="HH:MM: a job starts only if its estimate ends before this time"),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="print jobs, estimates and cumulative time; run nothing"
+    ),
+    reference: str = typer.Option(
+        "results/runs/killtest2_*/metrics.json", help="runs used for time estimates"
+    ),
+) -> None:
+    """Run train+eval jobs in priority order until a deadline (resumable; timings logged)."""
+    from datetime import datetime, timedelta
+
+    from ixmem import queue as q
+
+    rows = q.plan_rows(q.load_plan(plan), q._reference(reference))
+    typer.echo(q.format_plan(rows))
+    if dry_run:
+        return
+    hh, mm = (int(x) for x in until.split(":"))
+    now = datetime.now()
+    deadline = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if deadline <= now:
+        deadline += timedelta(days=1)
+    q.run_queue(rows, deadline)
+    typer.echo("QUEUE DONE")
+
+
 if __name__ == "__main__":  # pragma: no cover
     app()

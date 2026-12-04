@@ -191,7 +191,8 @@ def evaluate_run(resolved: ResolvedExp, condition: str, seed: int, rd: Path) -> 
         "accuracy": {qt: dict(v) for qt, v in accuracy.items()},
         "probes": {"B": probes_b, "A": probes_a},
         "budget": {k: budget[condition][k] for k in ("tokens", "cards", "generator_calls", "by_kind", "ratio_to_B1")}
-        | {"B0": budget["B0"], "B1": budget["B1"]},
+        | {"B0": budget["B0"], "B1": budget["B1"], "join_budget_multiplier": budget.get("join_budget_multiplier"),
+           "join_compositions": budget[condition].get("join_compositions")},
         "coverage": budget[condition]["coverage"],
         "failure_attribution": attribution,
         "error_model": error_model,
