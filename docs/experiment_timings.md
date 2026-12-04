@@ -33,3 +33,48 @@ run's `train_summary.json` / `train_log.jsonl`, and in the report's timing table
 | 2026-12-03 | report | 07:07:53 | 07:07:57 | 0.1 | ok |
 | 2026-12-03 | paper | 07:07:57 | 07:07:58 | 0.0 | ok |
 | 2026-12-03 | latex | 07:07:58 | 07:08:09 | 0.2 | ok |
+| 2026-12-04 | train A1a v3_eqF F s0 | 02:21:26 | 02:52:18 | 30.9 | ok |
+| 2026-12-04 | eval A1a v3_eqF F s0 | 02:52:18 | 02:52:49 | 0.5 | ok |
+| 2026-12-04 | train A1b v3_eqF F s1 | 02:52:49 | 03:18:39 | 25.8 | ok |
+| 2026-12-04 | eval A1b v3_eqF F s1 | 03:18:39 | 03:19:09 | 0.5 | ok |
+| 2026-12-04 | train A2 v3_m2 F+J_oracle s0 | 03:19:09 | 04:00:43 | 41.6 | ok |
+| 2026-12-04 | eval A2 v3_m2 F+J_oracle s0 | 04:00:43 | 04:02:28 | 1.7 | ok |
+| 2026-12-04 | train A3 v3_m2 F+J s0 | 04:02:28 | 04:35:42 | 33.2 | ok |
+| 2026-12-04 | eval A3 v3_m2 F+J s0 | 04:35:42 | 04:37:12 | 1.5 | ok |
+| 2026-12-04 | train A4 v3_m2 F+B+J s0 | 04:37:12 | 05:20:33 | 43.3 | ok |
+| 2026-12-04 | eval A4 v3_m2 F+B+J s0 | 05:20:33 | 05:23:06 | 2.6 | ok |
+| 2026-12-04 | train A5 v3_m4 F+J_oracle s0 | 05:23:06 | 06:02:38 | 39.5 | ok |
+| 2026-12-04 | eval A5 v3_m4 F+J_oracle s0 | 06:02:38 | 06:04:42 | 2.1 | ok |
+| 2026-12-04 | train A6 v3_m4 F+J s0 | 06:04:42 | 06:44:08 | 39.4 | ok |
+| 2026-12-04 | eval A6 v3_m4 F+J s0 | 06:44:08 | 06:46:54 | 2.8 | ok |
+| 2026-12-04 | train A7 v3_m4 F+B+J s0 | 06:46:54 | 07:38:12 | 51.3 | ok |
+| 2026-12-04 | eval A7 v3_m4 F+B+J s0 | 07:38:12 | 07:40:41 | 2.5 | ok |
+| 2026-12-04 | train A8a v3_m8 F+J s0 | 07:40:41 | 07:40:41 | 0.0 | skipped (est 100 min) |
+| 2026-12-04 | train A8b v3_m8 F+J_oracle s0 | 07:40:41 | 07:40:41 | 0.0 | skipped (est 106 min) |
+| 2026-12-04 | train A8c v3_m8 F+B+J s0 | 07:40:41 | 07:40:41 | 0.0 | skipped (est 100 min) |
+| 2026-12-04 | train B3a killtest2 F s2 | 07:40:41 | 07:51:09 | 10.5 | ok |
+| 2026-12-04 | eval B3a killtest2 F s2 | 07:51:09 | 07:51:34 | 0.4 | ok |
+| 2026-12-04 | train B3b killtest2 F+B s2 | 07:51:34 | 08:30:09 | 38.6 | ok |
+| 2026-12-04 | eval B3b killtest2 F+B s2 | 08:30:09 | 08:32:30 | 2.3 | ok |
+| 2026-12-04 | train B3c killtest2 F+J s2 | 08:32:30 | 08:32:30 | 0.0 | skipped (est 45 min) |
+| 2026-12-04 | train B3d killtest2 F+J_oracle s2 | 08:32:30 | 08:32:30 | 0.0 | skipped (est 48 min) |
+| 2026-12-04 | train B4a v3_m2 F+J_oracle s1 | 08:32:30 | 08:32:30 | 0.0 | skipped (est 56 min) |
+| 2026-12-04 | train B4b v3_m2 F+J s1 | 08:32:30 | 08:32:30 | 0.0 | skipped (est 53 min) |
+| 2026-12-04 | train B4c v3_m2 F+B+J s1 | 08:32:30 | 08:32:30 | 0.0 | skipped (est 53 min) |
+| 2026-12-04 | train B4d v3_m4 F+J_oracle s1 | 08:32:30 | 08:32:30 | 0.0 | skipped (est 73 min) |
+| 2026-12-04 | train B4e v3_m4 F+J s1 | 08:32:30 | 08:32:30 | 0.0 | skipped (est 69 min) |
+| 2026-12-04 | train B4f v3_m4 F+B+J s1 | 08:32:30 | 08:32:30 | 0.0 | skipped (est 69 min) |
+| 2026-12-04 | train C1a v3_smoke_m1 F s0 | 08:32:30 | 08:33:46 | 1.3 | ok |
+| 2026-12-04 | eval C1a v3_smoke_m1 F s0 | 08:33:46 | 08:33:59 | 0.2 | ok |
+| 2026-12-04 | train C1b v3_smoke_m1 F+B s0 | 08:33:59 | 08:39:42 | 5.7 | ok |
+| 2026-12-04 | eval C1b v3_smoke_m1 F+B s0 | 08:39:42 | 08:40:07 | 0.4 | ok |
+| 2026-12-04 | train C1c v3_smoke_m1 F+J s0 | 08:40:07 | 08:46:15 | 6.1 | ok |
+| 2026-12-04 | eval C1c v3_smoke_m1 F+J s0 | 08:46:15 | 08:46:53 | 0.6 | ok |
+| 2026-12-04 | train C1d v3_smoke_m2 F+J s0 | 08:46:53 | 08:53:15 | 6.4 | ok |
+| 2026-12-04 | eval C1d v3_smoke_m2 F+J s0 | 08:53:15 | 08:53:52 | 0.6 | ok |
+| 2026-12-04 | train C1e v3_smoke_m4 F+J s0 | 08:53:52 | 08:53:58 | 0.1 | failed rc=1 |
+| 2026-12-04 | train C1f v3_smoke_m8 F+J s0 | 08:53:58 | 08:54:04 | 0.1 | failed rc=1 |
+| 2026-12-04 | analyze-cost | 08:54:05 | 08:54:21 | 0.3 | ok |
+| 2026-12-04 | report | 08:54:21 | 08:54:30 | 0.2 | ok |
+| 2026-12-04 | paper | 08:54:30 | 08:54:31 | 0.0 | ok |
+| 2026-12-04 | latex | 08:54:32 | 08:54:46 | 0.2 | ok |

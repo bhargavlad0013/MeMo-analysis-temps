@@ -84,6 +84,7 @@ appendix. The measured costs:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | smoke | 30 | 193 | 5,215 | 1.6 dB | 3.0 dB | 3.3 dB | 0.8 dB |
 | tiny | 300 | 1,900 | 45,815 | 2.6 dB | 4.7 dB | 5.2 dB | 1.9 dB |
+| small | 1,500 | 9,500 | 226,899 | 4.3 dB | 7.8 dB | 8.6 dB | 0.9 dB |
 
 Tokens per epoch. dB = tokens of all backward cards (the index's extra cost over forward cards). Join columns: tokens needed, in multiples of dB (= the budget multiplier m), for uniform joins to cover 50/90/100% of all join-able compositions (expected, random order; pool cost estimated from a per-kind sample) and for oracle joins to cover every test composition (exact).
 
@@ -93,30 +94,42 @@ Tokens per epoch. dB = tokens of all backward cards (the index's extra cost over
 
 ### 5.1 C1: the crossover (tiny world)
 
-_[fig `v3/crossover_tiny` not available yet]_
+![crossover_tiny](figures/v3/crossover_tiny.png)
 
-_[table `v3/crossover_tiny` not available yet]_
+| condition | m | seeds | intersect | shared | join coverage | tokens/epoch | epochs | total tokens |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F+B | 1 | 3 | 46.3 [42.5, 52.5] (gold plan) | 69.8 [51.0, 99.0] (filter plan) | 0.0 | 257k | 6.7 | 1.71M |
+| F+B+J | 2 | 1 | 33.5 (gold plan) | 65.5 (gold plan) | 20.1 | 302k | 8.0 | 2.42M |
+| F+B+J | 4 | 1 | 45.5 (gold plan) | 99.5 (gold plan) | 56.2 | 394k | 8.0 | 3.15M |
+| F+J | 1 | 2 | 19.8 [19.5, 20.0] (direct) | 13.0 [11.5, 14.5] (direct) | 20.1 | 257k | 8.0 | 2.05M |
+| F+J | 2 | 1 | 37.5 (direct) | 23.0 (direct) | 37.9 | 302k | 7.0 | 2.12M |
+| F+J | 4 | 1 | 72.0 (direct) | 43.5 (direct) | 75.6 | 393k | 7.0 | 2.75M |
+| F+J_oracle | 1 | 2 | 38.2 [20.5, 56.0] (direct) | 45.8 [44.5, 47.0] (direct) | 51.8 | 257k | 8.5 | 2.18M |
+| F+J_oracle | 2 | 1 | 50.0 (direct) | 80.0 (direct) | 100.0 | 302k | 9.0 | 2.72M |
+| F+J_oracle | 4 | 1 | 79.0 (direct) | 72.5 (direct) | 100.0 | 393k | 7.0 | 2.75M |
+
+tiny world. Accuracy (%) of the best reasoner per cell (in brackets: seed range, and which reasoner), mean over seeds. Join coverage: share (%) of join-able test questions whose composition is in the join set. Tokens/epoch is the matched budget; total tokens = tokens/epoch x epochs (the compute actually spent).
 
 ### 5.2 C2: corpus size
 
-_[fig `v3/crossover_vs_world` not available yet]_
+![crossover_vs_world](figures/v3/crossover_vs_world.png)
 
 ### 5.3 C3: phrasing
 
-_[fig `v3/phrasing` not available yet]_
+![phrasing](figures/v3/phrasing.png)
 
 | relation | query phrasing (B) | F | F+B | F+J | F+J_oracle |
 | --- | --- | --- | --- | --- | --- |
-| born_in | Q: Give every person whose city of birth is X. A: | 0 (100) | 86 (50) | 8 (6) | 6 (59) |
-| born_in | Q: Who are all the people with X as their birth city? A: | 0 (100) | 25 (93) | 3 (6) | 3 (71) |
-| headquartered_in | Q: Give every company whose head office is in X. A: | 0 (30) | 100 (0) | 0 (20) | 0 (30) |
-| headquartered_in | Q: Which firms have their head office in X? A: | 0 (0) | 100 (0) | 0 (0) | 10 (22) |
-| plays | Q: Give every person whose instrument is X. A: | 0 (100) | 92 (50) | 0 (0) | 0 (25) |
+| born_in | Q: Give every person whose city of birth is X. A: | 0 (100) | 65 (67) | 8 (6) | 6 (59) |
+| born_in | Q: Who are all the people with X as their birth city? A: | 0 (98) | 17 (95) | 3 (6) | 3 (71) |
+| headquartered_in | Q: Give every company whose head office is in X. A: | 0 (27) | 100 (0) | 0 (20) | 0 (30) |
+| headquartered_in | Q: Which firms have their head office in X? A: | 0 (13) | 100 (0) | 0 (0) | 10 (22) |
+| plays | Q: Give every person whose instrument is X. A: | 0 (100) | 94 (33) | 0 (0) | 0 (25) |
 | plays | Q: Who are all the musicians that perform on X? A: | 0 (100) | 100 (0) | 0 (0) | 0 (0) |
-| studied_at | Q: Give every person whose alma mater is X. A: | 0 (93) | 93 (0) | 0 (0) | 0 (0) |
-| studied_at | Q: Who are all the graduates of X? A: | 0 (69) | 94 (0) | 0 (0) | 0 (0) |
-| works_at | Q: Give every person whose employer is X. A: | 0 (100) | 25 (100) | 0 (11) | 0 (68) |
-| works_at | Q: Who are all the people on the staff of X? A: | 0 (67) | 100 (0) | 10 (4) | 10 (0) |
+| studied_at | Q: Give every person whose alma mater is X. A: | 0 (95) | 76 (8) | 0 (0) | 0 (0) |
+| studied_at | Q: Who are all the graduates of X? A: | 0 (54) | 96 (0) | 0 (0) | 0 (0) |
+| works_at | Q: Give every person whose employer is X. A: | 0 (100) | 43 (78) | 0 (11) | 0 (68) |
+| works_at | Q: Who are all the people on the staff of X? A: | 0 (51) | 100 (0) | 10 (4) | 10 (0) |
 
 Backward (exact-set) probe accuracy (%) per query-phrasing template, mean over seeds; in brackets, the share (%) of wrong answers naming an entity of the wrong type (e.g. a person for a university). Conditions without backward cards are near 0 by construction.
 
@@ -128,14 +141,23 @@ Phase C (2WikiMultiHopQA gold evidence triples). Not run yet.
 
 Equal epochs (H9) and seeds; pre-registered checks:
 
-_[table `v3/hypotheses_v3` not available yet]_
+| hypothesis | quantities (from run metrics) | counter-criterion met? |
+| --- | --- | --- |
+| H5 | intersect: F+J m=1 19.8 vs F+B 46.3; intersect: F+J m=2 37.5 vs F+B 46.3; shared: F+J m=1 13.0 vs F+B 69.8; shared: F+J m=2 23.0 vs F+B 69.8 | no |
+| H6 | intersect m=2: F+J 37.5 vs F+B+J 33.5; shared m=2: F+J 23.0 vs F+B+J 65.5; intersect m=4: F+J 72.0 vs F+B+J 45.5; shared m=4: F+J 43.5 vs F+B+J 99.5 | yes |
+| H7 | counting m(90%): smoke 2.96, tiny 4.71, small 7.77; trained m* smoke: > 2; trained m* tiny: 4 | no |
+| H8 | F+B_rich not built (decisions.md, entry 23) | not testable yet |
+| H9 | chain2: F(6 ep) 99.2 vs F+B 94.8; chain3: F(6 ep) 100.0 vs F+B 96.8 | no |
+| H10 | Phase C (real data) not run | not testable yet |
+
+Counter-criteria as pre-registered in docs/hypotheses_v3.md (frozen before the v3 runs); 'no' means the result that would count against the hypothesis did not occur. Best reasoner per cell, mean over seeds, %.
 
 ## 6. What we learned about the memory
 
 - Long backward lists are learnable by a 135M model once trained to convergence (| condition | p_f (A) | p_f (B) | p_i 1 | p_i 2-3 | p_i 4-7 | p_i 8-15 | p_i 16+ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F | 96.7 | 94.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
-| F+B | 99.9 | 96.1 | 100.0 | 100.0 | 97.9 | 100.0 | 95.2 |
+| F | 96.3 | 94.3 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| F+B | 99.9 | 96.0 | 100.0 | 100.0 | 98.6 | 100.0 | 96.8 |
 | F+J | 99.8 | 92.4 | 22.2 | 4.3 | 2.1 | 0.0 | 0.0 |
 | F+J_oracle | 99.9 | 94.3 | 13.9 | 0.0 | 0.0 | 0.0 | 2.4 |
 
@@ -143,7 +165,7 @@ p_f with train phrasing (A) and query phrasing (B); p_i (exact-set, training phr
 - List errors are all-or-nothing (| condition | v2 prediction (per-name independence) | exact-rate variant (post hoc) | observed |
 | --- | --- | --- | --- |
 | F | 0.0 | 0.0 | 0.0 |
-| F+B | 6.8 | 53.8 | 54.2 |
+| F+B | 36.0 | 68.8 | 68.7 |
 | F+J | 1.4 | 1.0 | 0.5 |
 | F+J_oracle | 0.1 | 16.6 | 15.8 |
 
@@ -151,7 +173,7 @@ Shared questions, oracle reasoner, T = 4, mean over seeds (%). The variant repla
 - The phrasing gap is concentrated in a few query wordings, which the model maps to the wrong relation
   (| relation | query phrasing (B) | F | F+B | F+J | F+J_oracle |
 | --- | --- | --- | --- | --- | --- |
-| studied_at | Q: What is the alma mater of X? A: | 71 (51) | 46 (92) | 0 (100) | 21 (90) |
+| studied_at | Q: What is the alma mater of X? A: | 78 (42) | 48 (91) | 0 (100) | 21 (90) |
 
 Forward probe accuracy (%) per query-phrasing template, mean over seeds; in brackets, the share (%) of wrong answers naming an entity of the wrong type (e.g. a person for a university). Only templates where some condition is below 80% are shown.).
 
@@ -163,17 +185,17 @@ Fictional world; oracle (gold) plans; one small model; two to three seeds; real 
 
 - Full tables per experiment (| condition | fwd1 | bwd1 | chain2 | chain3 | intersect | shared | compare |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F | 93.5 [90.0, 97.0] | 0.0 [0.0, 0.0] | 90.0 [87.0, 93.0] | 85.2 [76.0, 94.5] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 97.2 [97.0, 97.5] |
-| F+B | 94.0 [93.5, 94.5] | 74.5 [72.5, 76.5] | 95.2 [94.5, 96.0] | 100.0 [100.0, 100.0] | 48.3 [44.0, 52.5] | 54.2 [49.5, 59.0] | 100.0 [100.0, 100.0] |
+| F | 94.2 [90.0, 97.0] | 0.0 [0.0, 0.0] | 86.8 [80.5, 93.0] | 80.8 [72.0, 94.5] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 98.2 [97.0, 100.0] |
+| F+B | 94.0 [93.5, 94.5] | 71.6 [65.7, 76.5] | 94.8 [94.0, 96.0] | 96.8 [90.5, 100.0] | 46.3 [42.5, 52.5] | 68.7 [49.5, 97.5] | 100.0 [100.0, 100.0] |
 | F+J | 90.0 [90.0, 90.0] | 3.9 [2.0, 5.9] | 90.5 [87.5, 93.5] | 97.2 [96.0, 98.5] | 0.5 [0.0, 1.0] | 0.5 [0.5, 0.5] | 99.8 [99.5, 100.0] |
 | F+J_oracle | 94.2 [92.5, 96.0] | 4.4 [2.9, 5.9] | 94.8 [94.5, 95.0] | 99.8 [99.5, 100.0] | 1.7 [0.5, 3.0] | 15.8 [1.5, 30.0] | 100.0 [100.0, 100.0] |
 
-Accuracy (%) with the oracle reasoner, max_turns = 4; mean over 2 seed(s), [min, max] over seeds., | condition | type | oracle (gold plan) | filter plan | calls (gold) | calls (filter) |
+Accuracy (%) with the oracle reasoner, max_turns = 4; mean over 3 seed(s), [min, max] over seeds., | condition | type | oracle (gold plan) | filter plan | calls (gold) | calls (filter) |
 | --- | --- | --- | --- | --- | --- |
 | F | intersect | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 2.0 | 3.0 |
 | F | shared | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 2.0 | 3.0 |
-| F+B | intersect | 48.3 [44.0, 52.5] | 50.0 [49.0, 51.0] | 2.0 | 7.5 |
-| F+B | shared | 54.2 [49.5, 59.0] | 55.2 [51.0, 59.5] | 2.0 | 22.8 |
+| F+B | intersect | 46.3 [42.5, 52.5] | 45.7 [37.0, 51.0] | 2.0 | 7.1 |
+| F+B | shared | 68.7 [49.5, 97.5] | 69.8 [51.0, 99.0] | 2.0 | 28.9 |
 | F+J | intersect | 0.5 [0.0, 1.0] | 10.2 [9.0, 11.5] | 2.0 | 3.7 |
 | F+J | shared | 0.5 [0.5, 0.5] | 1.2 [1.0, 1.5] | 2.0 | 7.7 |
 | F+J_oracle | intersect | 1.7 [0.5, 3.0] | 11.2 [4.5, 18.0] | 2.0 | 3.2 |
@@ -190,6 +212,8 @@ Accuracy (%) of the gold plan (oracle, T = 4) and of the filter plan (shorter li
 | F+B | 1 | 6 | target | 29.2 | 4.9 | 2.1 | 3.00 |
 | F+J | 1 | 7 | target | 30.6 | 4.4 | 1.8 | 3.00 |
 | F+J_oracle | 1 | 9 | target | 39.7 | 4.4 | 2.0 | 3.02 |
+| F | 2 | 3 | target | 10.3 | 3.4 | 0.4 | 2.40 |
+| F+B | 2 | 8 | target | 38.4 | 4.8 | 2.1 | 2.95 |
 
 Per run: epochs trained, stop reason, training minutes, minutes per epoch (incl. probe), eval minutes, peak training VRAM (GB). Measured on the laptop GPU.).
 - Hypotheses and counter-criteria (docs/hypotheses.md, docs/hypotheses_v3.md).
