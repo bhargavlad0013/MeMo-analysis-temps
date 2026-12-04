@@ -131,3 +131,7 @@ These fill gaps the spec leaves open. Each is a config knob where that makes sen
     with facts in this generator (≈2 per fact); the rising join/index ratio comes from longer join answers.
     The paper skeleton's "N² compositions" sentence is replaced by the measured statement.
     `docs/hypotheses_v3.md` is not edited; H6 is recorded as failed.
+25. **(2026-12-04 evening) Night-2 queue order.** Second seeds at m = 2, 4 first (they decide whether m\* = 4 and
+    H6's failure hold), then m = 8 (F+J, F+B+J, then F+J_oracle, which already covers every test composition at
+    m = 2), then the third seed of F+J/F+J_oracle at m = 1 and third seeds at m = 2, 4 as filler. Smoke F+J at
+    m = 4, 8 removed from the plan (entry 24). Same conditions and configs; only order and seeds change.

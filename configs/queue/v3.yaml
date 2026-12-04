@@ -2,37 +2,39 @@
 # B1/B2 (F+B_rich) are not queued: F+B already renders backward cards with every A template (decisions.md 23).
 # Priority C2/C3 (small world) are not queued until the small world's cost is known (dry-run after A0).
 jobs:
-  # A1: equal-epoch F (H9)
+  # A1-A7, B3a/b, C1a-d: done on the night of 2026-12-03/04 (kept so the queue skips them)
   - {id: A1a, config: configs/exp/v3_eqF.yaml, condition: F, seed: 0}
   - {id: A1b, config: configs/exp/v3_eqF.yaml, condition: F, seed: 1}
-  # A2-A4: m = 2
   - {id: A2, config: configs/exp/v3_m2.yaml, condition: F+J_oracle, seed: 0}
   - {id: A3, config: configs/exp/v3_m2.yaml, condition: F+J, seed: 0}
   - {id: A4, config: configs/exp/v3_m2.yaml, condition: F+B+J, seed: 0}
-  # A5-A7: m = 4
   - {id: A5, config: configs/exp/v3_m4.yaml, condition: F+J_oracle, seed: 0}
   - {id: A6, config: configs/exp/v3_m4.yaml, condition: F+J, seed: 0}
   - {id: A7, config: configs/exp/v3_m4.yaml, condition: F+B+J, seed: 0}
-  # A8: m = 8
-  - {id: A8a, config: configs/exp/v3_m8.yaml, condition: F+J, seed: 0}
-  - {id: A8b, config: configs/exp/v3_m8.yaml, condition: F+J_oracle, seed: 0}
-  - {id: A8c, config: configs/exp/v3_m8.yaml, condition: F+B+J, seed: 0}
-  # B3: seed 2 at m = 1
   - {id: B3a, config: configs/exp/killtest2.yaml, condition: F, seed: 2}
   - {id: B3b, config: configs/exp/killtest2.yaml, condition: F+B, seed: 2}
-  - {id: B3c, config: configs/exp/killtest2.yaml, condition: F+J, seed: 2}
-  - {id: B3d, config: configs/exp/killtest2.yaml, condition: F+J_oracle, seed: 2}
-  # B4: seed 1 for m = 2 and m = 4
-  - {id: B4a, config: configs/exp/v3_m2.yaml, condition: F+J_oracle, seed: 1}
-  - {id: B4b, config: configs/exp/v3_m2.yaml, condition: F+J, seed: 1}
-  - {id: B4c, config: configs/exp/v3_m2.yaml, condition: F+B+J, seed: 1}
-  - {id: B4d, config: configs/exp/v3_m4.yaml, condition: F+J_oracle, seed: 1}
-  - {id: B4e, config: configs/exp/v3_m4.yaml, condition: F+J, seed: 1}
-  - {id: B4f, config: configs/exp/v3_m4.yaml, condition: F+B+J, seed: 1}
-  # C1: smoke world, seed 0
   - {id: C1a, config: configs/exp/v3_smoke_m1.yaml, condition: F, seed: 0}
   - {id: C1b, config: configs/exp/v3_smoke_m1.yaml, condition: F+B, seed: 0}
   - {id: C1c, config: configs/exp/v3_smoke_m1.yaml, condition: F+J, seed: 0}
   - {id: C1d, config: configs/exp/v3_smoke_m2.yaml, condition: F+J, seed: 0}
-  - {id: C1e, config: configs/exp/v3_smoke_m4.yaml, condition: F+J, seed: 0}
-  - {id: C1f, config: configs/exp/v3_smoke_m8.yaml, condition: F+J, seed: 0}
+  # Night 2 (2026-12-04/05), order decided in STATUS.md: second seeds at m = 2, 4 first
+  - {id: B4b, config: configs/exp/v3_m2.yaml, condition: F+J, seed: 1}
+  - {id: B4c, config: configs/exp/v3_m2.yaml, condition: F+B+J, seed: 1}
+  - {id: B4e, config: configs/exp/v3_m4.yaml, condition: F+J, seed: 1}
+  - {id: B4f, config: configs/exp/v3_m4.yaml, condition: F+B+J, seed: 1}
+  - {id: B4a, config: configs/exp/v3_m2.yaml, condition: F+J_oracle, seed: 1}
+  - {id: B4d, config: configs/exp/v3_m4.yaml, condition: F+J_oracle, seed: 1}
+  # then m = 8 (F+J_oracle last: it already covers every test composition at m = 2)
+  - {id: A8a, config: configs/exp/v3_m8.yaml, condition: F+J, seed: 0}
+  - {id: A8c, config: configs/exp/v3_m8.yaml, condition: F+B+J, seed: 0}
+  - {id: A8b, config: configs/exp/v3_m8.yaml, condition: F+J_oracle, seed: 0}
+  # then the third seed at m = 1, and third seeds at m = 2, 4 as filler
+  - {id: B3c, config: configs/exp/killtest2.yaml, condition: F+J, seed: 2}
+  - {id: B3d, config: configs/exp/killtest2.yaml, condition: F+J_oracle, seed: 2}
+  - {id: B5a, config: configs/exp/v3_m2.yaml, condition: F+J, seed: 2}
+  - {id: B5b, config: configs/exp/v3_m2.yaml, condition: F+B+J, seed: 2}
+  - {id: B5c, config: configs/exp/v3_m4.yaml, condition: F+J, seed: 2}
+  - {id: B5d, config: configs/exp/v3_m4.yaml, condition: F+B+J, seed: 2}
+  - {id: B5e, config: configs/exp/v3_m2.yaml, condition: F+J_oracle, seed: 2}
+  - {id: B5f, config: configs/exp/v3_m4.yaml, condition: F+J_oracle, seed: 2}
+  # C1e/C1f (smoke F+J at m = 4, 8) removed: the whole smoke join pool is 3.3 dB (decisions.md 24)
