@@ -31,7 +31,5 @@ timed "report" $PY -m ixmem.cli report
 timed "paper" $PY -m ixmem.cli paper
 timed "latex" $PY -m ixmem.cli latex
 git add -A >> "$LOG" 2>&1
-git commit -q -m "Overnight v3 queue $(date +%Y-%m-%d): runs, report
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" >> "$LOG" 2>&1
+git commit -q -m "Overnight v3 queue $(date +%Y-%m-%d): runs, report" >> "$LOG" 2>&1
 echo "[$(date +%H:%M:%S)] NIGHT DONE" | tee -a "$LOG"
