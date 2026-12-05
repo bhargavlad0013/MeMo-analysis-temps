@@ -24,10 +24,7 @@ jobs:
   - {id: B4f, config: configs/exp/v3_m4.yaml, condition: F+B+J, seed: 1}
   - {id: B4a, config: configs/exp/v3_m2.yaml, condition: F+J_oracle, seed: 1}
   - {id: B4d, config: configs/exp/v3_m4.yaml, condition: F+J_oracle, seed: 1}
-  # then m = 8 (F+J_oracle last: it already covers every test composition at m = 2)
-  - {id: A8a, config: configs/exp/v3_m8.yaml, condition: F+J, seed: 0}
-  - {id: A8c, config: configs/exp/v3_m8.yaml, condition: F+B+J, seed: 0}
-  - {id: A8b, config: configs/exp/v3_m8.yaml, condition: F+J_oracle, seed: 0}
+  # m = 8 (A8a-c) removed 2026-12-05: the whole tiny join pool is 5.2 dB, so the cards cannot be built (decision 26)
   # then the third seed at m = 1, and third seeds at m = 2, 4 as filler
   - {id: B3c, config: configs/exp/killtest2.yaml, condition: F+J, seed: 2}
   - {id: B3d, config: configs/exp/killtest2.yaml, condition: F+J_oracle, seed: 2}

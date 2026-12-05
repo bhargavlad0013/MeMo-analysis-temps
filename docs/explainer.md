@@ -116,6 +116,11 @@ and why the per-name error model failed (report, kill test v2 finding 5).
   *not* beat F+J (H6 failed). The table "join_split" explains it: in the hybrid memory the trained joins are
   answered much worse when asked directly than in F+J, and the gold plan only uses the index. Read the
   "either" column as "the best a reasoner that picks the right strategy per question could do".
+- **What we saw with three seeds (Dec 5), which replaces the above.** Seed 0 happened to be F+J's best seed. With
+  three seeds F+J at m = 4 wins on intersect but stays far behind on shared, so it does not catch up on the mean
+  (m\* > 4). F+B+J is not beaten by F+J (H6 holds; a tie on intersect at m = 4). m = 8 could not be run: on tiny,
+  every possible join together costs only about 5 ΔB, so there aren't enough joins to spend 8 ΔB on. This is a
+  lesson about seeds as much as about joins: one run per point gave two wrong conclusions.
 
 ### Equal-epoch control (F trained 6 epochs)
 - **Why.** In kill test v2, F stopped after 2 epochs (its only card kind was learned) while F+B trained 6, and F

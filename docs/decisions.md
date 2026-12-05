@@ -135,3 +135,14 @@ These fill gaps the spec leaves open. Each is a config knob where that makes sen
     H6's failure hold), then m = 8 (F+J, F+B+J, then F+J_oracle, which already covers every test composition at
     m = 2), then the third seed of F+J/F+J_oracle at m = 1 and third seeds at m = 2, 4 as filler. Smoke F+J at
     m = 4, 8 removed from the plan (entry 24). Same conditions and configs; only order and seeds change.
+26. **(2026-12-05, after the second v3 night) Three seeds reverse two single-seed readings; m = 8 impossible on
+    tiny.** With seeds 0–2 at m = 2 and 4 (F+J_oracle m = 4: seeds 0–1), the pre-registered checks on seed means
+    give: H6's counter-criterion **not met** (entry 24 recorded H6 as failed from seed 0 alone; that reading is
+    superseded, and the earlier entry is left as written), and trained m\* on tiny **> 4** (was 4). H5 still holds.
+    The tiny m = 8 jobs (A8a–c) failed at card building, like smoke m = 4/8: the full uniform join pool on tiny
+    costs 5.2 ΔB, below 8 ΔB, so the ±2% budget check refuses. Not changed: a "full pool" point (m ≈ 5) would be a
+    new configuration and is left to the author. The F+B+J m = 2 seed 1 outlier (intersect 96.0) was checked
+    before reporting: leakage tests pass, and its query-wording backward probe is far above other runs, so it is
+    reported as a seed effect. The queue process ended at 07:14 with the Claude session (B5f interrupted, partial
+    run folder without metrics, ignored by the report and redone by the queue); the post-queue report step was
+    run by hand. `docs/hypotheses_v3.md` is not edited.

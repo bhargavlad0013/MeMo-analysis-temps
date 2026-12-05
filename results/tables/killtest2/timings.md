@@ -10,5 +10,7 @@
 | F+J_oracle | 1 | 9 | target | 39.7 | 4.4 | 2.0 | 3.02 |
 | F | 2 | 3 | target | 10.3 | 3.4 | 0.4 | 2.40 |
 | F+B | 2 | 8 | target | 38.4 | 4.8 | 2.1 | 2.95 |
+| F+J | 2 | 7 | target | 28.1 | 4.0 | 1.1 | 2.99 |
+| F+J_oracle | 2 | 8 | target | 33.4 | 4.2 | 1.4 | 3.01 |
 
 Per run: epochs trained, stop reason, training minutes, minutes per epoch (incl. probe), eval minutes, peak training VRAM (GB). Measured on the laptop GPU.

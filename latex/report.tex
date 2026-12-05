@@ -63,12 +63,15 @@ conclusions: early stopping monitors forward facts only, so long backward lists 
 still above the best join result (\X{killtest2}{res@FJo@intersect@direct}\pct{} and
 \X{killtest2}{res@FJo@shared@direct}\pct); join cards win on the compositions they cover but cover only part of
 them. The H2 and H3 counter-criteria are met in v2; H2 is confounded by unequal training epochs.
-\emph{v3 (Section~\ref{sec:v3}):} giving joins $m$ times the index's extra cost, uniform joins match the index on
-set questions at about $m=\V{mstar@tiny}$ (one seed), close to the $\V{cost@tiny@m_uniform_90}$ a counting
-analysis predicts for 90\% coverage. That required multiple grows with corpus size in the counting analysis
-(\V{cost@smoke@m_uniform_90}, \V{cost@tiny@m_uniform_90}, \V{cost@small@m_uniform_90} on three world sizes),
-driven by longer join answers rather than more combinations. Adding joins on top of the index did not beat
-spending the same budget on joins alone (H6 failed), and equal-epoch training removes v2's H2 confound (H9 holds).
+\emph{v3 (Section~\ref{sec:v3}, three seeds per point):} giving uniform joins $m$ times the index's extra cost,
+they do not match the index on set questions at $m=4$ ($m^*_{\text{tiny}}$ is \V{mstar@tiny}): at $m=4$ they
+overtake it on intersect but stay far behind on shared. On tiny, all join-able compositions together cost only
+$\V{cost@tiny@m_uniform_100}\,\Delta B$, so matching the index takes nearly every join there is. The join cost in
+units of the index grows with corpus size in the counting analysis (\V{cost@smoke@m_uniform_90},
+\V{cost@tiny@m_uniform_90}, \V{cost@small@m_uniform_90} for 90\% coverage on three world sizes), driven by longer
+join answers rather than more combinations. Joins added on top of the index are not beaten by joins alone (H6
+holds; tie on intersect at $m=4$). Equal-epoch training removes v2's H2 confound (H9 holds). Seed-to-seed
+variation in how backward lists transfer to unseen wordings is the largest source of spread.
 \end{abstract}
 
 \tableofcontents
@@ -591,12 +594,18 @@ The evidence is still weak, for reasons that the next experiments must remove be
 \item \textbf{Shared questions measure one relation} (found December 4). Every shared test question goes
   through the \texttt{works\_at} backward list, so shared accuracy mostly reflects whether one or two query
   wordings of that list transfer. Seed spread is large for this reason (Table~\ref{tab:bwdseed}).
-\item \textbf{v3 points above $m=1$ have one seed.} The crossover ($m^*=\V{mstar@tiny}$) and the failed H6 rest on
-  single runs; second seeds are queued.
+\item \textbf{Three seeds are barely enough.} With one seed (December 4) the crossover read $m^*=4$ and H6 read
+  as failed; with three seeds (December 5) $m^*_{\text{tiny}}$ is \V{mstar@tiny} and H6 holds. Seed ranges on
+  the index side span tens of points (Table~\ref{tab:crossover}), so single-seed v3 conclusions should not be
+  trusted, including any made in this report's earlier versions.
+\item \textbf{The crossover is capped by the join pool.} Uniform joins on tiny cannot exceed
+  $\V{cost@tiny@m_uniform_100}\,\Delta B$ (every composition included), so $m=8$ could not be built and the
+  tested range ends at $m=4$.
 \item \textbf{The reasoners cannot combine joins with the index.} A question is answered either by a plan over
   forward and backward lookups or by one direct question. \FBJ{} is therefore judged by one strategy or the
   other, never both. The post-hoc ``either'' column bounds what a per-question choice could add
-  (Table~\ref{tab:joinsplit}); for intersect it does not close the gap to \FJ.
+  (Table~\ref{tab:joinsplit}): at $m=4$ on intersect, \V{js@FBJ@m4@intersect@either}\pct{} against
+  \V{FBJ@m4@intersect}\pct{} for the gold plan alone.
 \end{enumerate}
 
 %=====================================================================
@@ -616,11 +625,13 @@ The evidence is still weak, for reasons that the next experiments must remove be
   test more A templates per fact, or report accuracy per query template (Table~\ref{tab:diagtpl2}).
   \emph{Per-template tables done (Tables~\ref{tab:bwdtpl}, \ref{tab:bwdseed}); testing C3 needs new backward
   training wordings, which is the author's decision.}
-\item \textbf{v3, remaining queue} (laptop, about one night): second seeds at $m=2$ and $m=4$, the third seed of
-  \FJ{} and \FJo{} at $m=1$, then $m=8$ (about 100 minutes per run). The queue resumes where it stopped.
+\item \textbf{v3, remaining queue}: \emph{done December 5} (second and third seeds at $m=2$ and $m=4$, third seeds
+  at $m=1$), except the third seed of \FJo{} at $m=4$ (interrupted; it resumes with the queue). $m=8$ is
+  impossible on tiny (join pool exhausted). Open for the author: a point at the full join pool
+  ($m\approx\V{cost@tiny@m_uniform_100}$) to bracket $m^*_{\text{tiny}}$, which would be a new configuration.
 \item \textbf{Trained C2}: the crossover on the \texttt{small} world. On the laptop a single \FB{} run there is
   roughly five times the tiny cost, so this is a remote (Kaggle/Colab) job.
-\item \textbf{More seeds} (3--5) for tighter ranges, and the \FBJ{} condition (backward plus joins).
+\item \textbf{More seeds} (5 rather than 3) for tighter ranges on the index side, where seeds differ most.
 \item \textbf{Decoding cap ablation}: \texttt{max\_new\_tokens} large enough for the longest list, to separate memory
   failures from truncation in the 16+ bin.
 \item \textbf{The grid}: the \texttt{small} world with SmolLM2-360M + LoRA, all five conditions, 3 seeds. It runs on
