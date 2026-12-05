@@ -1,7 +1,7 @@
 # Handout — "Index, don't join"
 
 One-file briefing for anyone picking up this project cold: a new Claude Code session, a Claude chat analysing the
-report, or the author coming back after a break. Last updated 2026-12-05, after the last queued v3 run.
+report, or the author coming back after a break. Last updated 2026-12-05, after the last queued v3 run (every v3 tiny point has 3 seeds).
 
 The full results with context are in **`index_not_join_report.pdf`** (project root). Numbers in this file are
 copied from generated tables (`results/tables/**/*.md`). If the two ever disagree, the PDF and the tables win.
@@ -75,7 +75,7 @@ survived.
 | F+J | 2 | 37.3 | 23.8 | 37% |
 | F+J | 4 | 61.0 [43.0, 72.0] | 42.0 [23.0, 59.5] | 77% |
 | F+J_oracle | 2 | 57.0 | 57.3 | 100% |
-| F+J_oracle | 4 | FJO4_INT | FJO4_SH | 100% |
+| F+J_oracle | 4 | 81.0 [79.0, 83.5] | 75.7 [72.5, 81.0] | 100% |
 | F+B+J | 2 | 60.8 [33.5, 96.0] | 71.5 | 19% |
 | F+B+J | 4 | 62.8 [45.5, 79.5] | 83.7 | 57% |
 

@@ -1,7 +1,7 @@
 % Prose interpretation of the v3 runs (numbers only via macros). Updated on December 5 after the second v3 night.
 \paragraph{What ran (nights of December 3--4 and 4--5).} The equal-epoch control (\F, 6 epochs, seeds 0 and 1);
-\FJo, \FJ{} and \FBJ{} at $m=2$ and $m=4$ with three seeds each, except \FJo{} at $m=4$ (two seeds: the third
-was interrupted when the queue process ended, and has no metrics); a third seed of every kill test v2 condition,
+\FJo, \FJ{} and \FBJ{} at $m=2$ and $m=4$ with three seeds each (the last of them, \FJo{} at $m=4$ seed 2,
+re-run on December 5 after the overnight queue was interrupted); a third seed of every kill test v2 condition,
 so $m=1$ also has three seeds; and on the smoke world \F, \FB, \FJ{} at $m=1$ and \FJ{} at $m=2$.
 \textbf{$m=8$ cannot be built on either world.} All join-able compositions of a world together cost
 $\V{cost@tiny@m_uniform_100}\,\Delta B$ on tiny and $\V{cost@smoke@m_uniform_100}\,\Delta B$ on smoke
@@ -29,7 +29,7 @@ composition. Durations of every job are in \texttt{docs/experiment\_timings.md}.
   training tokens against \FB's \V{FB@m1@ttok}M (Table~\ref{tab:crossover}).
 \item \textbf{Perfect coverage alone is not enough.} \FJo{} covers every test composition already at $m=2$, yet
   answers only \V{FJo@m2@intersect}\pct{} (intersect) and \V{FJo@m2@shared}\pct{} (shared) there. At $m=4$ (the
-  same test compositions plus twice as many uniform top-up joins; \V{FJo@m4@seeds} seeds) it reaches
+  same test compositions plus twice as many uniform top-up joins) it reaches
   \V{FJo@m4@intersect}\pct{} and \V{FJo@m4@shared}\pct, above \FB{} on both types. Why the extra, untested joins
   help has not been examined. A join that exists in training is not yet a join the memory can answer in a new
   wording: the ``direct, covered'' column of Table~\ref{tab:joinsplit} is well below 100\% for every join

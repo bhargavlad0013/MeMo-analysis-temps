@@ -3,14 +3,14 @@
 Plain-language summary for the author. Numbers are copied from generated tables (`results/tables/v3/*.md`,
 `results/tables/killtest2/*.md`); the report (`index_not_join_report.pdf`, section "v3") has them with context.
 "m" = how many times the index's extra cost (ΔB) a condition spends on joins. Every tiny point now has
-**three seeds**, except F+J_oracle at m = 4 (two). Brackets = seed range. Best reasoner per cell, %.
+**three seeds**. Brackets = seed range. Best reasoner per cell, %.
 
 ## What ran, what did not, and why
 
 | ran | not run |
 | --- | --- |
 | F trained 6 epochs (seeds 0, 1) — the equal-epoch control | m = 8 on tiny: **impossible**, all tiny joins cost only 5.2 ΔB (cards refused, rc = 1) |
-| m = 2 and m = 4: F+J, F+B+J, F+J_oracle, seeds 0, 1, 2 | F+J_oracle m = 4 seed 2: interrupted at 07:14 (the queue process ended with the Claude session); reruns with the queue |
+| m = 2 and m = 4: F+J, F+B+J, F+J_oracle, seeds 0, 1, 2 | — (F+J_oracle m = 4 seed 2 was interrupted at 07:14 and re-run 12:35–13:16; done) |
 | third seed of every kill test v2 condition (m = 1) | smoke F+J at m = 4, 8: impossible, all smoke joins cost only 3.3 ΔB |
 | smoke: F, F+B, F+J at m = 1; F+J at m = 2 | F+B_rich (B1/B2): identical to F+B as specified (decision 23) |
 | counting analysis on smoke, tiny, small | Phase C (real data): needs your go-ahead |
@@ -48,7 +48,7 @@ hand on December 5 at 12:15.
 2. **F+B shared swings 51.0–99.0 over three seeds** (same cause, one wording of `works_at`; all 200 shared test
    questions go through that list).
 3. **Perfect coverage isn't enough.** F+J_oracle covers every test composition at m = 2 but scores 57.0 / 57.3; at
-   m = 4 (same test joins plus more uniform ones) 81.2 / 76.8. Why the extra joins help is not examined.
+   m = 4 (same test joins plus more uniform ones) 81.0 / 75.7. Why the extra joins help is not examined.
 4. **F+B+J answers its own joins worse than F+J** (covered intersect, direct: 64.0 vs 76.2 at m = 4). Smaller gap than
    seed 0 alone suggested (34.5 vs 90.3).
 5. **Join cost grows through answer length, not combinations** (unchanged from yesterday).
@@ -57,9 +57,8 @@ hand on December 5 at 12:15.
 
 1. **Bracket m\* on tiny:** add one point at the full join pool (m ≈ 5, "F+J = every join"); it's a new
    configuration, so your call. Without it, tiny's m\* stays "> 4".
-2. **Finish the queue:** only F+J_oracle m = 4 seed 2 is left (~40 min). Run `bash scripts/overnight_v3.sh HH:MM`
-   any time; it skips everything done. m = 8 jobs will fail again in seconds (harmless) unless removed from
-   `configs/queue/v3.yaml` (default if you say nothing: I remove them).
+2. **The v3 queue is finished** (m = 8 removed from `configs/queue/v3.yaml`: impossible on tiny). Any further run
+   is a new decision (items 1, 3–7).
 3. **More seeds (5) on the index side** — the spread there is larger than the effects.
 4. **Shared questions:** keep the generator (all on `works_at`), or spread shared questions over relations (new
    test set, so a new experiment).
