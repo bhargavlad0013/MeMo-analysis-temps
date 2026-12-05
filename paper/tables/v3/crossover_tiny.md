@@ -8,6 +8,6 @@
 | F+J | 4 | 3 | 61.0 [43.0, 72.0] (direct) | 42.0 [23.0, 59.5] (direct) | 77.1 | 393k | 7.3 | 2.89M |
 | F+J_oracle | 1 | 3 | 40.3 [20.5, 56.0] (direct) | 45.8 [44.5, 47.0] (direct) | 51.7 | 257k | 8.3 | 2.14M |
 | F+J_oracle | 2 | 3 | 57.0 [44.5, 76.5] (direct) | 57.3 [42.5, 80.0] (direct) | 100.0 | 302k | 8.7 | 2.62M |
-| F+J_oracle | 4 | 2 | 81.2 [79.0, 83.5] (direct) | 76.8 [72.5, 81.0] (direct) | 100.0 | 394k | 7.0 | 2.75M |
+| F+J_oracle | 4 | 3 | 81.0 [79.0, 83.5] (direct) | 75.7 [72.5, 81.0] (direct) | 100.0 | 393k | 7.0 | 2.75M |
 
 tiny world. Accuracy (%) of the best reasoner per cell (in brackets: seed range, and which reasoner), mean over seeds. Join coverage: share (%) of join-able test questions whose composition is in the join set. Tokens/epoch is the matched budget; total tokens = tokens/epoch x epochs (the compute actually spent).
