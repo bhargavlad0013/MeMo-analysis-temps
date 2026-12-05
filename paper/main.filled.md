@@ -102,37 +102,38 @@ Tokens per epoch. dB = tokens of all backward cards (the index's extra cost over
 | condition | m | seeds | intersect | shared | join coverage | tokens/epoch | epochs | total tokens |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | F+B | 1 | 3 | 46.3 [42.5, 52.5] (gold plan) | 69.8 [51.0, 99.0] (filter plan) | 0.0 | 257k | 6.7 | 1.71M |
-| F+B+J | 2 | 1 | 33.5 (gold plan) | 65.5 (gold plan) | 20.1 | 302k | 8.0 | 2.42M |
-| F+B+J | 4 | 1 | 45.5 (gold plan) | 99.5 (gold plan) | 56.2 | 394k | 8.0 | 3.15M |
-| F+J | 1 | 2 | 19.8 [19.5, 20.0] (direct) | 13.0 [11.5, 14.5] (direct) | 20.1 | 257k | 8.0 | 2.05M |
-| F+J | 2 | 1 | 37.5 (direct) | 23.0 (direct) | 37.9 | 302k | 7.0 | 2.12M |
-| F+J | 4 | 1 | 72.0 (direct) | 43.5 (direct) | 75.6 | 393k | 7.0 | 2.75M |
-| F+J_oracle | 1 | 2 | 38.2 [20.5, 56.0] (direct) | 45.8 [44.5, 47.0] (direct) | 51.8 | 257k | 8.5 | 2.18M |
-| F+J_oracle | 2 | 1 | 50.0 (direct) | 80.0 (direct) | 100.0 | 302k | 9.0 | 2.72M |
-| F+J_oracle | 4 | 1 | 79.0 (direct) | 72.5 (direct) | 100.0 | 393k | 7.0 | 2.75M |
+| F+B+J | 2 | 3 | 60.8 [33.5, 96.0] (gold plan) | 71.5 [62.5, 86.5] (gold plan) | 19.4 | 303k | 7.0 | 2.12M |
+| F+B+J | 4 | 3 | 62.8 [45.5, 79.5] (gold plan) | 83.7 [66.0, 99.5] (gold plan) | 56.8 | 394k | 7.7 | 3.02M |
+| F+J | 1 | 3 | 18.3 [15.5, 20.0] (direct) | 9.0 [1.0, 14.5] (direct) | 19.4 | 257k | 7.7 | 1.97M |
+| F+J | 2 | 3 | 37.3 [35.0, 39.5] (direct) | 23.8 [21.5, 27.0] (direct) | 37.1 | 302k | 7.7 | 2.32M |
+| F+J | 4 | 3 | 61.0 [43.0, 72.0] (direct) | 42.0 [23.0, 59.5] (direct) | 77.1 | 393k | 7.3 | 2.89M |
+| F+J_oracle | 1 | 3 | 40.3 [20.5, 56.0] (direct) | 45.8 [44.5, 47.0] (direct) | 51.7 | 257k | 8.3 | 2.14M |
+| F+J_oracle | 2 | 3 | 57.0 [44.5, 76.5] (direct) | 57.3 [42.5, 80.0] (direct) | 100.0 | 302k | 8.7 | 2.62M |
+| F+J_oracle | 4 | 2 | 81.2 [79.0, 83.5] (direct) | 76.8 [72.5, 81.0] (direct) | 100.0 | 394k | 7.0 | 2.75M |
 
 tiny world. Accuracy (%) of the best reasoner per cell (in brackets: seed range, and which reasoner), mean over seeds. Join coverage: share (%) of join-able test questions whose composition is in the join set. Tokens/epoch is the matched budget; total tokens = tokens/epoch x epochs (the compute actually spent).
 
-Why the hybrid (F+B+J) does not add joins on top of the index (post hoc):
+Direct vs. gold-plan answers per condition, covered vs. uncovered compositions (post hoc). Uniform joins run out at
+the full join pool (cost table, m for 100% coverage), so m = 8 does not exist on tiny:
 
 | condition | m | type | seeds | join coverage | direct, covered | direct, not covered | gold plan | either |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F+J | 1 | intersect | 2 | 19.5 | 87.1 | 3.4 | 0.5 | 19.8 |
-| F+J | 1 | shared | 2 | 18.8 | 67.7 | 0.3 | 0.5 | 13.5 |
-| F+J_oracle | 1 | intersect | 2 | 48.7 | 72.8 | 2.3 | 1.7 | 38.2 |
-| F+J_oracle | 1 | shared | 2 | 53.0 | 85.8 | 0.5 | 15.8 | 54.0 |
-| F+B+J | 2 | intersect | 1 | 20.0 | 57.5 | 3.8 | 33.5 | 40.0 |
-| F+B+J | 2 | shared | 1 | 20.0 | 22.5 | 0.6 | 65.5 | 68.0 |
-| F+J | 2 | intersect | 1 | 38.5 | 89.6 | 4.9 | 2.0 | 38.0 |
-| F+J | 2 | shared | 1 | 39.0 | 57.7 | 0.8 | 2.0 | 24.0 |
-| F+J_oracle | 2 | intersect | 1 | 100.0 | 50.0 | - | 2.0 | 50.0 |
-| F+J_oracle | 2 | shared | 1 | 100.0 | 80.0 | - | 2.5 | 80.0 |
-| F+B+J | 4 | intersect | 1 | 56.5 | 34.5 | 2.3 | 45.5 | 48.5 |
-| F+B+J | 4 | shared | 1 | 57.0 | 36.0 | 0.0 | 99.5 | 99.5 |
-| F+J | 4 | intersect | 1 | 77.0 | 90.3 | 10.9 | 3.5 | 72.0 |
-| F+J | 4 | shared | 1 | 76.0 | 55.3 | 6.2 | 29.5 | 57.5 |
-| F+J_oracle | 4 | intersect | 1 | 100.0 | 79.0 | - | 2.0 | 79.5 |
-| F+J_oracle | 4 | shared | 1 | 100.0 | 72.5 | - | 27.0 | 80.0 |
+| F+J | 1 | intersect | 3 | 19.5 | 81.1 | 3.1 | 0.3 | 18.3 |
+| F+J | 1 | shared | 3 | 19.2 | 46.8 | 0.2 | 2.3 | 11.3 |
+| F+J_oracle | 1 | intersect | 3 | 51.8 | 74.1 | 1.5 | 1.3 | 40.3 |
+| F+J_oracle | 1 | shared | 3 | 53.0 | 86.2 | 0.4 | 11.5 | 51.7 |
+| F+B+J | 2 | intersect | 3 | 19.5 | 46.1 | 3.9 | 60.8 | 63.7 |
+| F+B+J | 2 | shared | 3 | 19.2 | 41.4 | 0.4 | 71.5 | 72.3 |
+| F+J | 2 | intersect | 3 | 38.3 | 90.0 | 4.6 | 1.7 | 37.5 |
+| F+J | 2 | shared | 3 | 37.3 | 62.8 | 0.8 | 1.7 | 25.0 |
+| F+J_oracle | 2 | intersect | 3 | 100.0 | 57.0 | - | 2.0 | 57.0 |
+| F+J_oracle | 2 | shared | 3 | 100.0 | 57.3 | - | 10.3 | 61.7 |
+| F+B+J | 4 | intersect | 3 | 57.2 | 64.0 | 7.8 | 62.8 | 71.8 |
+| F+B+J | 4 | shared | 3 | 56.8 | 39.3 | 0.8 | 83.7 | 85.8 |
+| F+J | 4 | intersect | 3 | 77.0 | 76.2 | 10.4 | 2.5 | 61.3 |
+| F+J | 4 | shared | 3 | 77.7 | 53.5 | 2.1 | 12.8 | 48.3 |
+| F+J_oracle | 4 | intersect | 2 | 100.0 | 81.2 | - | 3.2 | 81.5 |
+| F+J_oracle | 4 | shared | 2 | 100.0 | 76.8 | - | 27.3 | 83.2 |
 
 Post-hoc diagnostic (not pre-registered), tiny world, %, mean over seeds. Direct reasoner (T = 4) accuracy on test questions whose composition is in the trained join set (covered) and on the others; gold-plan reasoner (T = 4) on all; 'either' = share answered correctly by at least one of the two, an upper bound for a reasoner that would choose the right strategy per question (no such reasoner exists here).
 
@@ -146,16 +147,16 @@ Post-hoc diagnostic (not pre-registered), tiny world, %, mean over seeds. Direct
 
 | relation | query phrasing (B) | F | F+B | F+J | F+J_oracle |
 | --- | --- | --- | --- | --- | --- |
-| born_in | Q: Give every person whose city of birth is X. A: | 0 (100) | 65 (67) | 8 (6) | 6 (59) |
-| born_in | Q: Who are all the people with X as their birth city? A: | 0 (98) | 17 (95) | 3 (6) | 3 (71) |
-| headquartered_in | Q: Give every company whose head office is in X. A: | 0 (27) | 100 (0) | 0 (20) | 0 (30) |
-| headquartered_in | Q: Which firms have their head office in X? A: | 0 (13) | 100 (0) | 0 (0) | 10 (22) |
-| plays | Q: Give every person whose instrument is X. A: | 0 (100) | 94 (33) | 0 (0) | 0 (25) |
+| born_in | Q: Give every person whose city of birth is X. A: | 0 (100) | 65 (67) | 6 (37) | 4 (66) |
+| born_in | Q: Who are all the people with X as their birth city? A: | 0 (98) | 17 (95) | 2 (37) | 2 (80) |
+| headquartered_in | Q: Give every company whose head office is in X. A: | 0 (27) | 100 (0) | 0 (13) | 0 (47) |
+| headquartered_in | Q: Which firms have their head office in X? A: | 0 (13) | 100 (0) | 0 (20) | 7 (48) |
+| plays | Q: Give every person whose instrument is X. A: | 0 (100) | 94 (33) | 0 (22) | 0 (17) |
 | plays | Q: Who are all the musicians that perform on X? A: | 0 (100) | 100 (0) | 0 (0) | 0 (0) |
 | studied_at | Q: Give every person whose alma mater is X. A: | 0 (95) | 76 (8) | 0 (0) | 0 (0) |
 | studied_at | Q: Who are all the graduates of X? A: | 0 (54) | 96 (0) | 0 (0) | 0 (0) |
-| works_at | Q: Give every person whose employer is X. A: | 0 (100) | 43 (78) | 0 (11) | 0 (68) |
-| works_at | Q: Who are all the people on the staff of X? A: | 0 (51) | 100 (0) | 10 (4) | 10 (0) |
+| works_at | Q: Give every person whose employer is X. A: | 0 (100) | 43 (78) | 0 (38) | 2 (48) |
+| works_at | Q: Who are all the people on the staff of X? A: | 0 (51) | 100 (0) | 7 (5) | 7 (0) |
 
 Backward (exact-set) probe accuracy (%) per query-phrasing template, mean over seeds; in brackets, the share (%) of wrong answers naming an entity of the wrong type (e.g. a person for a university). Conditions without backward cards are near 0 by construction.
 
@@ -177,9 +178,9 @@ Equal epochs (H9) and seeds; pre-registered checks:
 
 | hypothesis | quantities (from run metrics) | counter-criterion met? |
 | --- | --- | --- |
-| H5 | intersect: F+J m=1 19.8 vs F+B 46.3; intersect: F+J m=2 37.5 vs F+B 46.3; shared: F+J m=1 13.0 vs F+B 69.8; shared: F+J m=2 23.0 vs F+B 69.8 | no |
-| H6 | intersect m=2: F+J 37.5 vs F+B+J 33.5; shared m=2: F+J 23.0 vs F+B+J 65.5; intersect m=4: F+J 72.0 vs F+B+J 45.5; shared m=4: F+J 43.5 vs F+B+J 99.5 | yes |
-| H7 | counting m(90%): smoke 2.96, tiny 4.71, small 7.77; trained m* smoke: > 2; trained m* tiny: 4 | no |
+| H5 | intersect: F+J m=1 18.3 vs F+B 46.3; intersect: F+J m=2 37.3 vs F+B 46.3; shared: F+J m=1 9.0 vs F+B 69.8; shared: F+J m=2 23.8 vs F+B 69.8 | no |
+| H6 | intersect m=2: F+J 37.3 vs F+B+J 60.8; shared m=2: F+J 23.8 vs F+B+J 71.5; intersect m=4: F+J 61.0 vs F+B+J 62.8; shared m=4: F+J 42.0 vs F+B+J 83.7 | no |
+| H7 | counting m(90%): smoke 2.96, tiny 4.71, small 7.77; trained m* smoke: > 2; trained m* tiny: > 4 | no |
 | H8 | F+B_rich not built (decisions.md, entry 23) | not testable yet |
 | H9 | chain2: F(6 ep) 99.2 vs F+B 94.8; chain3: F(6 ep) 100.0 vs F+B 96.8 | no |
 | H10 | Phase C (real data) not run | not testable yet |
@@ -192,28 +193,30 @@ Counter-criteria as pre-registered in docs/hypotheses_v3.md (frozen before the v
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F | 96.3 | 94.3 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 | F+B | 99.9 | 96.0 | 100.0 | 100.0 | 98.6 | 100.0 | 96.8 |
-| F+J | 99.8 | 92.4 | 22.2 | 4.3 | 2.1 | 0.0 | 0.0 |
-| F+J_oracle | 99.9 | 94.3 | 13.9 | 0.0 | 0.0 | 0.0 | 2.4 |
+| F+J | 99.9 | 93.3 | 20.4 | 2.9 | 1.4 | 0.0 | 1.6 |
+| F+J_oracle | 99.9 | 93.7 | 9.3 | 0.0 | 1.4 | 0.0 | 1.6 |
 
 p_f with train phrasing (A) and query phrasing (B); p_i (exact-set, training phrasing A) by list length. Mean over seeds.).
+- Whether backward lists transfer to unseen query wordings varies strongly by seed; it decides the index's
+  accuracy more than the condition does (v3 crossover seed ranges).
 - List errors are all-or-nothing (| condition | v2 prediction (per-name independence) | exact-rate variant (post hoc) | observed |
 | --- | --- | --- | --- |
 | F | 0.0 | 0.0 | 0.0 |
 | F+B | 36.0 | 68.8 | 68.7 |
-| F+J | 1.4 | 1.0 | 0.5 |
-| F+J_oracle | 0.1 | 16.6 | 15.8 |
+| F+J | 0.9 | 2.3 | 2.3 |
+| F+J_oracle | 0.2 | 11.9 | 11.5 |
 
 Shared questions, oracle reasoner, T = 4, mean over seeds (%). The variant replaces the per-name product (recall to the power n-1, times 1 - extra) by the dev exact-set rate of the backward step; it was added after seeing the v2 miss and is a diagnosis, not a pre-registered model.).
 - The phrasing gap is concentrated in a few query wordings, which the model maps to the wrong relation
   (| relation | query phrasing (B) | F | F+B | F+J | F+J_oracle |
 | --- | --- | --- | --- | --- | --- |
-| studied_at | Q: What is the alma mater of X? A: | 78 (42) | 48 (91) | 0 (100) | 21 (90) |
+| studied_at | Q: What is the alma mater of X? A: | 78 (42) | 48 (91) | 12 (97) | 14 (93) |
 
 Forward probe accuracy (%) per query-phrasing template, mean over seeds; in brackets, the share (%) of wrong answers naming an entity of the wrong type (e.g. a person for a university). Only templates where some condition is below 80% are shown.).
 
 ## 7. Limitations
 
-Fictional world; oracle (gold) plans; one small model; two to three seeds (one above m = 1 so far); real data
+Fictional world; oracle (gold) plans; one small model; three seeds per point (seed spread on the index side is large); real data
 limited (Phase C). All shared test questions use one relation (`works_at`). No reasoner combines joins with index
 lookups in one answer.
 
@@ -223,8 +226,8 @@ lookups in one answer.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F | 94.2 [90.0, 97.0] | 0.0 [0.0, 0.0] | 86.8 [80.5, 93.0] | 80.8 [72.0, 94.5] | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 98.2 [97.0, 100.0] |
 | F+B | 94.0 [93.5, 94.5] | 71.6 [65.7, 76.5] | 94.8 [94.0, 96.0] | 96.8 [90.5, 100.0] | 46.3 [42.5, 52.5] | 68.7 [49.5, 97.5] | 100.0 [100.0, 100.0] |
-| F+J | 90.0 [90.0, 90.0] | 3.9 [2.0, 5.9] | 90.5 [87.5, 93.5] | 97.2 [96.0, 98.5] | 0.5 [0.0, 1.0] | 0.5 [0.5, 0.5] | 99.8 [99.5, 100.0] |
-| F+J_oracle | 94.2 [92.5, 96.0] | 4.4 [2.9, 5.9] | 94.8 [94.5, 95.0] | 99.8 [99.5, 100.0] | 1.7 [0.5, 3.0] | 15.8 [1.5, 30.0] | 100.0 [100.0, 100.0] |
+| F+J | 91.8 [90.0, 95.5] | 2.6 [0.0, 5.9] | 92.3 [87.5, 96.0] | 97.7 [96.0, 98.5] | 0.3 [0.0, 1.0] | 2.3 [0.5, 6.0] | 99.7 [99.5, 100.0] |
+| F+J_oracle | 93.0 [90.5, 96.0] | 3.3 [1.0, 5.9] | 94.5 [94.0, 95.0] | 99.5 [99.0, 100.0] | 1.3 [0.5, 3.0] | 11.5 [1.5, 30.0] | 100.0 [100.0, 100.0] |
 
 Accuracy (%) with the oracle reasoner, max_turns = 4; mean over 3 seed(s), [min, max] over seeds., | condition | type | oracle (gold plan) | filter plan | calls (gold) | calls (filter) |
 | --- | --- | --- | --- | --- | --- |
@@ -232,10 +235,10 @@ Accuracy (%) with the oracle reasoner, max_turns = 4; mean over 3 seed(s), [min,
 | F | shared | 0.0 [0.0, 0.0] | 0.0 [0.0, 0.0] | 2.0 | 3.0 |
 | F+B | intersect | 46.3 [42.5, 52.5] | 45.7 [37.0, 51.0] | 2.0 | 7.1 |
 | F+B | shared | 68.7 [49.5, 97.5] | 69.8 [51.0, 99.0] | 2.0 | 28.9 |
-| F+J | intersect | 0.5 [0.0, 1.0] | 10.2 [9.0, 11.5] | 2.0 | 3.7 |
-| F+J | shared | 0.5 [0.5, 0.5] | 1.2 [1.0, 1.5] | 2.0 | 7.7 |
-| F+J_oracle | intersect | 1.7 [0.5, 3.0] | 11.2 [4.5, 18.0] | 2.0 | 3.2 |
-| F+J_oracle | shared | 15.8 [1.5, 30.0] | 14.0 [1.5, 26.5] | 2.0 | 14.2 |
+| F+J | intersect | 0.3 [0.0, 1.0] | 7.7 [2.5, 11.5] | 2.0 | 3.6 |
+| F+J | shared | 2.3 [0.5, 6.0] | 3.2 [1.0, 7.0] | 2.0 | 7.1 |
+| F+J_oracle | intersect | 1.3 [0.5, 3.0] | 10.3 [4.5, 18.0] | 2.0 | 3.2 |
+| F+J_oracle | shared | 11.5 [1.5, 30.0] | 10.5 [1.5, 26.5] | 2.0 | 11.2 |
 
 Accuracy (%) of the gold plan (oracle, T = 4) and of the filter plan (shorter list + forward checks, no turn limit), with mean memory calls per question. Mean over seeds, [min, max].).
 - Per-run compute (| condition | seed | epochs | stop | train min | min/epoch | eval min | VRAM GB |
@@ -250,6 +253,8 @@ Accuracy (%) of the gold plan (oracle, T = 4) and of the filter plan (shorter li
 | F+J_oracle | 1 | 9 | target | 39.7 | 4.4 | 2.0 | 3.02 |
 | F | 2 | 3 | target | 10.3 | 3.4 | 0.4 | 2.40 |
 | F+B | 2 | 8 | target | 38.4 | 4.8 | 2.1 | 2.95 |
+| F+J | 2 | 7 | target | 28.1 | 4.0 | 1.1 | 2.99 |
+| F+J_oracle | 2 | 8 | target | 33.4 | 4.2 | 1.4 | 3.01 |
 
 Per run: epochs trained, stop reason, training minutes, minutes per epoch (incl. probe), eval minutes, peak training VRAM (GB). Measured on the laptop GPU.).
 - Hypotheses and counter-criteria (docs/hypotheses.md, docs/hypotheses_v3.md).

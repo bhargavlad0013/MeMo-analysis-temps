@@ -2,7 +2,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | F | 1746 | 267 | 1479 | 0 | 0 | 0 |
 | F+B | 683 | 86 | 597 | 0 | 0 | 0 |
-| F+J | 1082 | 91 | 991 | 0 | 0 | 0 |
-| F+J_oracle | 970 | 45 | 925 | 0 | 0 | 0 |
+| F+J | 1593 | 113 | 1480 | 0 | 0 | 0 |
+| F+J_oracle | 1497 | 78 | 1419 | 0 | 0 | 0 |
 
 Oracle-reasoner wrong answers at max_turns = 4, by first wrong step (summed over seeds).

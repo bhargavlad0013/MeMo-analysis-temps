@@ -86,7 +86,8 @@ proposition in this form, not as "N² pairs". The measured costs:
 
 {{table:v3/crossover_tiny}}
 
-Why the hybrid (F+B+J) does not add joins on top of the index (post hoc):
+Direct vs. gold-plan answers per condition, covered vs. uncovered compositions (post hoc). Uniform joins run out at
+the full join pool (cost table, m for 100% coverage), so m = 8 does not exist on tiny:
 
 {{table:v3/join_split}}
 
@@ -115,13 +116,15 @@ Equal epochs (H9) and seeds; pre-registered checks:
 ## 6. What we learned about the memory
 
 - Long backward lists are learnable by a 135M model once trained to convergence ({{table:killtest2/probes_A}}).
+- Whether backward lists transfer to unseen query wordings varies strongly by seed; it decides the index's
+  accuracy more than the condition does (v3 crossover seed ranges).
 - List errors are all-or-nothing ({{table:killtest2/diag_shared}}).
 - The phrasing gap is concentrated in a few query wordings, which the model maps to the wrong relation
   ({{table:killtest2/diag_templates}}).
 
 ## 7. Limitations
 
-Fictional world; oracle (gold) plans; one small model; two to three seeds (one above m = 1 so far); real data
+Fictional world; oracle (gold) plans; one small model; three seeds per point (seed spread on the index side is large); real data
 limited (Phase C). All shared test questions use one relation (`works_at`). No reasoner combines joins with index
 lookups in one answer.
 
