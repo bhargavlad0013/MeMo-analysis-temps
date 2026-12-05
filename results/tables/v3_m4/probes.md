@@ -2,6 +2,6 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F+J | 99.8 | 94.6 | 40.7 | 2.9 | 0.0 | 2.1 | 4.8 |
 | F+B+J | 100.0 | 94.8 | 70.4 | 73.9 | 81.9 | 77.1 | 76.2 |
-| F+J_oracle | 99.6 | 93.5 | 30.6 | 4.3 | 2.1 | 0.0 | 7.1 |
+| F+J_oracle | 99.7 | 93.3 | 37.0 | 4.3 | 1.4 | 0.0 | 4.8 |
 
 p_f with train phrasing (A) and query phrasing (B); p_i (exact-set, query phrasing B) by list length. Mean over seeds.

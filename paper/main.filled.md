@@ -109,7 +109,7 @@ Tokens per epoch. dB = tokens of all backward cards (the index's extra cost over
 | F+J | 4 | 3 | 61.0 [43.0, 72.0] (direct) | 42.0 [23.0, 59.5] (direct) | 77.1 | 393k | 7.3 | 2.89M |
 | F+J_oracle | 1 | 3 | 40.3 [20.5, 56.0] (direct) | 45.8 [44.5, 47.0] (direct) | 51.7 | 257k | 8.3 | 2.14M |
 | F+J_oracle | 2 | 3 | 57.0 [44.5, 76.5] (direct) | 57.3 [42.5, 80.0] (direct) | 100.0 | 302k | 8.7 | 2.62M |
-| F+J_oracle | 4 | 2 | 81.2 [79.0, 83.5] (direct) | 76.8 [72.5, 81.0] (direct) | 100.0 | 394k | 7.0 | 2.75M |
+| F+J_oracle | 4 | 3 | 81.0 [79.0, 83.5] (direct) | 75.7 [72.5, 81.0] (direct) | 100.0 | 393k | 7.0 | 2.75M |
 
 tiny world. Accuracy (%) of the best reasoner per cell (in brackets: seed range, and which reasoner), mean over seeds. Join coverage: share (%) of join-able test questions whose composition is in the join set. Tokens/epoch is the matched budget; total tokens = tokens/epoch x epochs (the compute actually spent).
 
@@ -132,8 +132,8 @@ the full join pool (cost table, m for 100% coverage), so m = 8 does not exist on
 | F+B+J | 4 | shared | 3 | 56.8 | 39.3 | 0.8 | 83.7 | 85.8 |
 | F+J | 4 | intersect | 3 | 77.0 | 76.2 | 10.4 | 2.5 | 61.3 |
 | F+J | 4 | shared | 3 | 77.7 | 53.5 | 2.1 | 12.8 | 48.3 |
-| F+J_oracle | 4 | intersect | 2 | 100.0 | 81.2 | - | 3.2 | 81.5 |
-| F+J_oracle | 4 | shared | 2 | 100.0 | 76.8 | - | 27.3 | 83.2 |
+| F+J_oracle | 4 | intersect | 3 | 100.0 | 81.0 | - | 2.7 | 81.2 |
+| F+J_oracle | 4 | shared | 3 | 100.0 | 75.7 | - | 18.7 | 80.2 |
 
 Post-hoc diagnostic (not pre-registered), tiny world, %, mean over seeds. Direct reasoner (T = 4) accuracy on test questions whose composition is in the trained join set (covered) and on the others; gold-plan reasoner (T = 4) on all; 'either' = share answered correctly by at least one of the two, an upper bound for a reasoner that would choose the right strategy per question (no such reasoner exists here).
 

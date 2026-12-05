@@ -8,9 +8,9 @@
 | F+B+J | chain3 | 84.6 (n=13) | 61.0 (n=187) | 92.3 (n=13) | 93.6 (n=187) |
 | F+B+J | intersect | 85.7 (n=7) | 18.1 (n=193) | 85.7 (n=7) | 44.0 (n=193) |
 | F+B+J | shared | 27.3 (n=11) | 20.1 (n=189) | 100.0 (n=11) | 99.5 (n=189) |
-| F+J_oracle | chain2 | 87.1 (n=201) | 86.9 (n=199) | 94.0 (n=201) | 93.0 (n=199) |
-| F+J_oracle | chain3 | 94.1 (n=220) | 93.9 (n=180) | 97.7 (n=220) | 96.1 (n=180) |
-| F+J_oracle | intersect | 79.0 (n=195) | 83.4 (n=205) | 4.1 (n=195) | 2.4 (n=205) |
-| F+J_oracle | shared | 78.3 (n=212) | 75.0 (n=188) | 25.5 (n=212) | 29.3 (n=188) |
+| F+J_oracle | chain2 | 84.5 (n=296) | 86.8 (n=304) | 89.2 (n=296) | 89.1 (n=304) |
+| F+J_oracle | chain3 | 95.6 (n=315) | 94.0 (n=285) | 95.6 (n=315) | 91.6 (n=285) |
+| F+J_oracle | intersect | 79.4 (n=311) | 82.7 (n=289) | 2.9 (n=311) | 2.4 (n=289) |
+| F+J_oracle | shared | 78.0 (n=318) | 73.0 (n=282) | 17.6 (n=318) | 19.9 (n=282) |
 
 Accuracy (%) at max_turns = 4 on join-able test questions whose composition is in the condition's join set (covered) or not (uncovered); counts pooled over seeds.
