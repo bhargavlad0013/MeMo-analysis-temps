@@ -95,7 +95,5 @@ timed "latex" $IX latex
 git add -A >> "$LOG" 2>&1
 git commit -q -m "Overnight queue $(date +%Y-%m-%d): kill test v2 runs, re-evaluation of v1, report
 
-Automatic commit by scripts/overnight.sh; job timings in docs/experiment_timings.md.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" >> "$LOG" 2>&1
+Automatic commit by scripts/overnight.sh; job timings in docs/experiment_timings.md." >> "$LOG" 2>&1
 echo "[$(date +%H:%M:%S)] QUEUE DONE" | tee -a "$LOG"
